@@ -110,6 +110,232 @@ class TestReplaySettings(_ConfigFile):
         self.assertIn("can never fire", log)
 
 
+class TestOobWaitSeconds(_ConfigFile):
+    """oob_wait_seconds validated with the same rules as "replay" (2026-11-28): before, a
+    negative value silently skipped the wait and a non-number silently became 6."""
+
+    def wait(self, data):
+        self.write(data)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            w = tool_config.get_oob_wait_seconds()
+        return w, out.getvalue()
+
+    def test_missing_key_gives_default(self):
+        self.assertEqual(self.wait({}), (6.0, ""))
+
+    def test_valid_values_used(self):
+        self.assertEqual(self.wait({"oob_wait_seconds": 10}), (10.0, ""))
+        self.assertEqual(self.wait({"oob_wait_seconds": 2.5}), (2.5, ""))
+
+    def test_zero_allowed_means_no_wait(self):
+        self.assertEqual(self.wait({"oob_wait_seconds": 0}), (0.0, ""))
+
+    def test_negative_falls_back_with_warning(self):
+        w, log = self.wait({"oob_wait_seconds": -3})
+        self.assertEqual(w, 6.0)
+        self.assertIn("must be >= 0", log)
+
+    def test_non_number_falls_back_with_warning(self):
+        for bad in ("abc", "6", True, [6]):
+            w, log = self.wait({"oob_wait_seconds": bad})
+            self.assertEqual(w, 6.0, bad)
+            self.assertIn("must be a number", log, bad)
+
+    def test_shipped_config_json_value(self):
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "config.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f).get("oob_wait_seconds"), 6)
+
+
+def _call(fn):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        value = fn()
+    return value, out.getvalue()
+
+
+class TestUnknownTopLevelKeys(_ConfigFile):
+    """Point 1: a typo in a top-level key is reported once per config file."""
+
+    def setUp(self):
+        super().setUp()
+        tool_config._warned_config_paths.discard(self.path)
+
+    def test_typo_reported_with_suggestion(self):
+        self.write({"oob_wait_second": 10})
+        w, log = _call(tool_config.get_oob_wait_seconds)
+        self.assertEqual(w, 6.0)
+        self.assertIn("oob_wait_second: unknown key", log)
+        self.assertIn("did you mean oob_wait_seconds?", log)
+
+    def test_reported_only_once(self):
+        self.write({"oob_wait_second": 10})
+        _, first = _call(tool_config.get_oob_wait_seconds)
+        _, second = _call(tool_config.get_oob_domain)
+        self.assertIn("unknown key", first)
+        self.assertNotIn("unknown key", second)
+
+    def test_known_and_underscore_keys_not_reported(self):
+        self.write({"_comment": "note", "oob_wait_seconds": 6, "oob_domain": "oob.test",
+                    "replay": {"_note": "x"}})
+        _, log = _call(tool_config.get_oob_wait_seconds)
+        _, log2 = _call(tool_config.get_replay_settings)
+        self.assertEqual(log + log2, "")
+
+    def test_shipped_config_has_no_unknown_keys(self):
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        with open(os.path.join(root, "config.json"), encoding="utf-8") as f:
+            keys = set(json.load(f))
+        self.assertTrue(keys <= set(tool_config._KNOWN_TOP_LEVEL_KEYS), keys)
+
+    def test_non_object_config_gives_defaults(self):
+        self.write([1, 2])
+        w, log = _call(tool_config.get_oob_wait_seconds)
+        self.assertEqual(w, 6.0)
+        self.assertIn("must be a JSON object", log)
+
+
+class TestOobLdapPort(_ConfigFile):
+    """Point 2: oob_ldap_port must be a port 1-65535 (bool rejected; digit string kept)."""
+
+    def setUp(self):
+        super().setUp()
+        self._env = os.environ.pop("ETHICALQUOC_OOB_LDAP_PORT", None)
+
+    def tearDown(self):
+        os.environ.pop("ETHICALQUOC_OOB_LDAP_PORT", None)
+        if self._env is not None:
+            os.environ["ETHICALQUOC_OOB_LDAP_PORT"] = self._env
+        super().tearDown()
+
+    def port(self, data):
+        self.write(data)
+        return _call(tool_config._oob_ldap_port)
+
+    def test_default_and_valid(self):
+        self.assertEqual(self.port({}), (1389, ""))
+        self.assertEqual(self.port({"oob_ldap_port": 1390}), (1390, ""))
+        self.assertEqual(self.port({"oob_ldap_port": "1391"}), (1391, ""))
+
+    def test_invalid_values_fall_back_with_warning(self):
+        for bad in (True, 0, 99999, -1, "abc", 1389.5, [1389]):
+            p, log = self.port({"oob_ldap_port": bad})
+            self.assertEqual(p, 1389, bad)
+            self.assertIn("must be a port 1-65535", log, bad)
+
+    def test_env_valid_wins_invalid_ignored(self):
+        os.environ["ETHICALQUOC_OOB_LDAP_PORT"] = "2000"
+        self.assertEqual(self.port({"oob_ldap_port": 1390}), (2000, ""))
+        os.environ["ETHICALQUOC_OOB_LDAP_PORT"] = "70000"
+        p, log = self.port({"oob_ldap_port": 1390})
+        self.assertEqual(p, 1390)
+        self.assertIn("ETHICALQUOC_OOB_LDAP_PORT", log)
+
+
+class TestToolPaths(_ConfigFile):
+    """Point 3: a non-string tool path no longer crashes os.path.isabs; null -> default."""
+
+    def setUp(self):
+        super().setUp()
+        self._cache = tool_config._config_cache
+        tool_config._config_cache = None
+
+    def tearDown(self):
+        tool_config._config_cache = self._cache
+        super().tearDown()
+
+    def tool(self, data, name="ysoserial"):
+        self.write(data)
+        tool_config._config_cache = None
+        return _call(lambda: tool_config.get_tool_path(name))
+
+    def default(self, name="ysoserial"):
+        return os.path.join(tool_config.PROJECT_ROOT, tool_config._DEFAULT_TOOLS[name])
+
+    def test_number_and_null_use_default_with_warning(self):
+        for bad in (5, None, ["a"], True):
+            p, log = self.tool({"tools": {"ysoserial": bad}})
+            self.assertEqual(p, self.default(), bad)
+            self.assertIn("must be a path string", log, bad)
+
+    def test_valid_override_and_empty_string_disables(self):
+        self.assertEqual(self.tool({"tools": {"ysoserial": "x/y.jar"}})[0],
+                         os.path.join(tool_config.PROJECT_ROOT, "x/y.jar"))
+        self.assertEqual(self.tool({"tools": {"ysoserial": ""}}), ("", ""))
+
+    def test_unknown_tool_reported(self):
+        p, log = self.tool({"tools": {"ysoserial_net": "a.exe"}})
+        self.assertEqual(p, self.default())
+        self.assertIn("tools.ysoserial_net: unknown key", log)
+
+    def test_tools_not_object(self):
+        p, log = self.tool({"tools": "abc"})
+        self.assertEqual(p, self.default())
+        self.assertIn('"tools" must be an object', log)
+
+
+class TestOobCollectorUrl(_ConfigFile):
+    """Point 4: a non-string collector URL is reported; "" still disables auto-confirm."""
+
+    def setUp(self):
+        super().setUp()
+        self._env = os.environ.pop("ETHICALQUOC_OOB_COLLECTOR", None)
+
+    def tearDown(self):
+        if self._env is not None:
+            os.environ["ETHICALQUOC_OOB_COLLECTOR"] = self._env
+        super().tearDown()
+
+    def url(self, data):
+        self.write(data)
+        return _call(tool_config.get_oob_collector_url)
+
+    def test_default_valid_and_empty(self):
+        self.assertEqual(self.url({}), ("http://127.0.0.1:9000", ""))
+        self.assertEqual(self.url({"oob_collector_url": " http://10.0.0.5:9000 "}),
+                         ("http://10.0.0.5:9000", ""))
+        self.assertEqual(self.url({"oob_collector_url": ""}), ("", ""))
+
+    def test_non_string_falls_back_with_warning(self):
+        for bad in (9000, True, ["x"]):
+            u, log = self.url({"oob_collector_url": bad})
+            self.assertEqual(u, "http://127.0.0.1:9000", bad)
+            self.assertIn("must be a URL string", log, bad)
+
+
+class TestWarningsUseJsonSpelling(_ConfigFile):
+    """Warnings show the value as typed in config.json (null / true / "10"), not Python's
+    repr (None / True / '10'), and numbers without a trailing .0 (2026-11-28)."""
+
+    def setUp(self):
+        super().setUp()
+        self._cache = tool_config._config_cache
+
+    def tearDown(self):
+        tool_config._config_cache = self._cache
+        super().tearDown()
+
+    def test_json_spelling(self):
+        self.write({
+            "tools": {"phpggc": None},
+            "oob_ldap_port": True,
+            "oob_wait_seconds": -3,
+            "replay": {"request_timeout_sec": "10", "length_change_ratio": -1,
+                       "time_delay_threshold_sec": 12},
+        })
+        tool_config._config_cache = None
+        _, log = _call(lambda: (tool_config.get_tool_path("phpggc"), tool_config._oob_ldap_port(),
+                                tool_config.get_oob_wait_seconds(), tool_config.get_replay_settings()))
+        for expected in ("tools.phpggc=null:", "oob_ldap_port=true:", "oob_wait_seconds=-3:",
+                         'replay.request_timeout_sec="10":', "replay.length_change_ratio=-1:",
+                         "using default 10\n", "using default 0.5\n", "using default 6\n",
+                         "time_delay_threshold_sec (12) >= request_timeout_sec (10)"):
+            self.assertIn(expected, log)
+        for python_spelling in ("None", "True", "'10'", "12.0", "10.0"):
+            self.assertNotIn(python_spelling, log)
+
+
 class TestReplayRequestUsesConfig(_ConfigFile):
     def make(self, replay, **kw):
         self.write({"replay": replay})

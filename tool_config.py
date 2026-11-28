@@ -1,3 +1,4 @@
+import difflib
 import json
 import os
 from urllib.parse import urlsplit
@@ -14,6 +15,28 @@ _DEFAULT_TOOLS = {
 
 _config_cache = None
 
+# Every top-level key config.json may contain. Any other key is reported (once per config
+# file) so a typo like "oob_wait_second" does not silently fall back to the default.
+# Keys starting with "_" are free-form notes (JSON has no comments) and never reported.
+_KNOWN_TOP_LEVEL_KEYS = ("tools", "oob_domain", "oob_collector_url", "oob_wait_seconds",
+                         "oob_ldap_port", "replay")
+_warned_config_paths = set()
+
+
+def _show(value) -> str:
+    """A config value as the user typed it in config.json (JSON spelling: null, true,
+    "10"), not Python's repr (None, True, '10'); numbers without a trailing .0."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return f"{value:g}"
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _unknown_key_msg(where: str, key: str, known) -> str:
+    """'[!] config.json <where><key>: unknown key — ignored (did you mean X?)'"""
+    close = difflib.get_close_matches(key, list(known), n=1)
+    hint = f"did you mean {close[0]}?" if close else f"known: {', '.join(known)}"
+    return f"[!] config.json {where}{key}: unknown key — ignored ({hint})"
+
 
 def _load_raw_config() -> dict:
     config_path = os.environ.get("ETHICALQUOC_CONFIG", DEFAULT_CONFIG_PATH)
@@ -21,20 +44,47 @@ def _load_raw_config() -> dict:
         return {}
     try:
         with open(config_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            raw = json.load(f)
     except (json.JSONDecodeError, OSError) as e:
         print(f"[!] Failed to read config at {config_path}: {e} — using built-in defaults")
         return {}
+    if not isinstance(raw, dict):
+        print(f"[!] Config at {config_path} must be a JSON object — using built-in defaults")
+        return {}
+    # Called many times per scan, so report unknown keys only once per config file.
+    if config_path not in _warned_config_paths:
+        _warned_config_paths.add(config_path)
+        for key in raw:
+            if key not in _KNOWN_TOP_LEVEL_KEYS and not key.startswith("_"):
+                print(_unknown_key_msg("", key, _KNOWN_TOP_LEVEL_KEYS))
+    return raw
+
+
+def _tool_overrides(raw: dict) -> dict:
+    """Valid per-tool path overrides from config.json "tools". A non-string path (number,
+    null, ...) is reported and the built-in path kept; "" stays valid = tool disabled."""
+    overrides = raw.get("tools")
+    if overrides is None:
+        return {}
+    if not isinstance(overrides, dict):
+        print('[!] config.json "tools" must be an object — using built-in tool paths')
+        return {}
+    valid = {}
+    for name, path in overrides.items():
+        if name not in _DEFAULT_TOOLS:
+            print(_unknown_key_msg("tools.", name, _DEFAULT_TOOLS))
+        elif not isinstance(path, str):
+            print(f"[!] config.json tools.{name}={_show(path)}: must be a path string — "
+                  f"using default {_DEFAULT_TOOLS[name]}")
+        else:
+            valid[name] = path
+    return valid
 
 
 def get_tool_path(name: str) -> str:
     global _config_cache
     if _config_cache is None:
-        raw = _load_raw_config()
-        overrides = raw.get("tools")
-        if not isinstance(overrides, dict):
-            overrides = {}
-        _config_cache = {**_DEFAULT_TOOLS, **overrides}
+        _config_cache = {**_DEFAULT_TOOLS, **_tool_overrides(_load_raw_config())}
 
     path = _config_cache.get(name, "")
     if not path:
@@ -102,9 +152,13 @@ def get_oob_collector_url() -> str:
         return env_value
     raw = _load_raw_config()
     value = raw.get("oob_collector_url")
-    if isinstance(value, str):
-        return value.strip()
-    return _INTERNAL_COLLECTOR_URL
+    if value is None:
+        return _INTERNAL_COLLECTOR_URL
+    if not isinstance(value, str):
+        print(f"[!] config.json oob_collector_url={_show(value)}: must be a URL string "
+              f"(e.g. \"{_INTERNAL_COLLECTOR_URL}\") — using default {_INTERNAL_COLLECTOR_URL}")
+        return _INTERNAL_COLLECTOR_URL
+    return value.strip()                     # "" stays valid = OOB auto-confirm disabled
 
 
 def format_oob_token(base: str, token: str) -> str:
@@ -127,14 +181,36 @@ def _oob_ldap_port() -> int:
     """TCP port of the collector's raw-LDAP catcher (JNDI/fastjson callbacks). Must match the
     collector's --ldap-port. Override via env ETHICALQUOC_OOB_LDAP_PORT or config 'oob_ldap_port'."""
     env_value = os.environ.get("ETHICALQUOC_OOB_LDAP_PORT")
-    if env_value and env_value.strip().isdigit():
-        return int(env_value.strip())
+    if env_value:
+        port = _parse_port(env_value)
+        if port is not None:
+            return port
+        print(f"[!] env ETHICALQUOC_OOB_LDAP_PORT={env_value!r}: must be a port 1-65535 — ignored")
     value = _load_raw_config().get("oob_ldap_port")
-    if isinstance(value, int):
-        return value
+    if value is None:
+        return _DEFAULT_OOB_LDAP_PORT
+    port = _parse_port(value)
+    if port is not None:
+        return port
+    print(f"[!] config.json oob_ldap_port={_show(value)}: must be a port 1-65535 — "
+          f"using default {_DEFAULT_OOB_LDAP_PORT}")
+    return _DEFAULT_OOB_LDAP_PORT
+
+
+_DEFAULT_OOB_LDAP_PORT = 1389
+
+
+def _parse_port(value):
+    """int 1..65535 from an int or a digit string (env vars are always strings, and a
+    quoted "1389" in config.json was accepted before); None if invalid. bool is rejected
+    (True would otherwise be port 1)."""
+    if isinstance(value, bool):
+        return None
     if isinstance(value, str) and value.strip().isdigit():
-        return int(value.strip())
-    return 1389
+        value = int(value.strip())
+    if isinstance(value, int) and 1 <= value <= 65535:
+        return value
+    return None
 
 
 def get_oob_ldap_target() -> str:
@@ -193,36 +269,49 @@ def get_replay_settings() -> dict:
         return settings
 
     for key, value in section.items():
+        if key.startswith("_"):               # free-form note, same rule as top level
+            continue
         if key not in _DEFAULT_REPLAY:
-            print(f'[!] config.json replay.{key}: unknown key — ignored '
-                  f'(known: {", ".join(_DEFAULT_REPLAY)})')
+            print(_unknown_key_msg("replay.", key, _DEFAULT_REPLAY))
             continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
-            print(f'[!] config.json replay.{key}={value!r}: must be a number — '
-                  f'using default {_DEFAULT_REPLAY[key]}')
+            print(f'[!] config.json replay.{key}={_show(value)}: must be a number — '
+                  f'using default {_show(_DEFAULT_REPLAY[key])}')
             continue
-        value = float(value)
+        typed, value = value, float(value)
         valid = 0 < value <= 1 if key == "content_similarity_threshold" else value > 0
         if not valid:
             rule = "between 0 (exclusive) and 1" if key == "content_similarity_threshold" else "> 0"
-            print(f'[!] config.json replay.{key}={value}: must be {rule} — '
-                  f'using default {_DEFAULT_REPLAY[key]}')
+            print(f'[!] config.json replay.{key}={_show(typed)}: must be {rule} — '
+                  f'using default {_show(_DEFAULT_REPLAY[key])}')
             continue
         settings[key] = value
 
     if settings["time_delay_threshold_sec"] >= settings["request_timeout_sec"]:
-        print(f'[!] config.json replay: time_delay_threshold_sec ({settings["time_delay_threshold_sec"]}) '
-              f'>= request_timeout_sec ({settings["request_timeout_sec"]}) — a mutated request is cut '
+        print(f'[!] config.json replay: time_delay_threshold_sec ({_show(settings["time_delay_threshold_sec"])}) '
+              f'>= request_timeout_sec ({_show(settings["request_timeout_sec"])}) — a mutated request is cut '
               f'off by the timeout before it can exceed the delay threshold, so the time-based signal '
               f'can never fire. Raise request_timeout_sec above the threshold.')
     return settings
 
 
+_DEFAULT_OOB_WAIT_SECONDS = 6.0
+
+
 def get_oob_wait_seconds() -> float:
     """Seconds to wait after replay before polling the collector — OOB callbacks are
     asynchronous and can lag the request that triggered them."""
-    raw = _load_raw_config()
-    try:
-        return float(raw.get("oob_wait_seconds", 6))
-    except (TypeError, ValueError):
-        return 6.0
+    value = _load_raw_config().get("oob_wait_seconds")
+    if value is None:
+        return _DEFAULT_OOB_WAIT_SECONDS
+    # Same rules as the "replay" section: a bad value is reported and replaced by the
+    # default, never silently used. 0 is allowed (= poll immediately, no wait).
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        print(f'[!] config.json oob_wait_seconds={_show(value)}: must be a number — '
+              f'using default {_show(_DEFAULT_OOB_WAIT_SECONDS)}')
+        return _DEFAULT_OOB_WAIT_SECONDS
+    if value < 0:
+        print(f'[!] config.json oob_wait_seconds={_show(value)}: must be >= 0 — '
+              f'using default {_show(_DEFAULT_OOB_WAIT_SECONDS)}')
+        return _DEFAULT_OOB_WAIT_SECONDS
+    return float(value)

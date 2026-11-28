@@ -1,5 +1,90 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+**[2026-11-28 — ⚠️ ĐÍNH CHÍNH LẬP LUẬN "detect-only" (user: "tool tôi cũng gọi whoami… cũng có tác động chạy lệnh trên target rồi mà"). KHÔNG SỬA CODE.]**
+- **User đúng.** Tool CÓ chạy lệnh trên target khi sink tồn tại:
+  - `TEST_COMMANDS = ["id", "whoami", "hostname"]` ([payloadMutation.py:35](Analyze/payloadMutation.py#L35)), dùng cho pickle/jsonpickle/YAML/Node/Ruby/Oj/.NET/wrapper.
+  - PHP `PHP_TEST_COMMANDS = ["whoami"]` (:521).
+  - Lệnh OOB `curl`/`nslookup` ([:232-235](Analyze/payloadMutation.py#L232-L235), [:1384-1387](Analyze/payloadMutation.py#L1384-L1387)).
+- ⇒ Lý do ghi ở note ~425 / 19/11 ("Marshal không dùng chain của repo vì chỉ có bản RCE → vi phạm detect-only") **KHÔNG nhất quán**: Java/PHP/.NET/Python/Node đã chạy `id`/`whoami` rồi. Nếu bỏ Marshal chain thì lý do phải là **kỹ thuật** (gadget gắn chặt phiên bản Ruby, điều kiện môi trường), không phải đạo đức. Chưa kiểm lại xem chain Marshal của GitHubSecurityLab có ràng buộc gì cụ thể.
+- **Định nghĩa đúng để ghi thesis**:
+  - Tool là **active scanner**; payload chứng minh **vô hại, không lưu lại gì**: lệnh chỉ-đọc (`id`/`whoami`/`hostname`) hoặc 1 callback ra ngoài.
+  - Không mở shell, không ghi file, không duy trì truy cập, không leo thang.
+  - Kết luận luôn là "Suspected". Bắt buộc có **quyền kiểm thử** (authorization).
+  - "Detect-only" nghĩa là **không khai thác tiếp**, KHÔNG có nghĩa "không thực thi gì trên target".
+- **Ngoại lệ trái với "vô hại"** (báo user, chưa sửa):
+  - `PHP_TYPE` có `"unlink"` ([payloadMutation.py:518](Analyze/payloadMutation.py#L518)) → payload Monolog/Laravel gọi `unlink("whoami")` = **xoá file** tên `whoami` ở thư mục làm việc của app (thường không tồn tại → chỉ ra Warning, note ~236/515). Đây là thao tác ghi/xoá, không phải chỉ-đọc.
+  - Bug J cũ (payload OOB làm sập app Node, đã sửa 23/11) cho thấy payload vẫn có thể ảnh hưởng tính sẵn sàng của target.
+- **Đọc lại 2 repo (web-fetch 28/11)** → note 19/11 có **1 điểm SAI SỰ THẬT**:
+  - **GitHubSecurityLab/ruby-unsafe-deserialization** (MIT):
+    - Có `oj/3.3`, `ox/3.3`, `yaml/3.3`, mỗi thư mục có file `*-detection-*` (gọi `{CALLBACK_URL}`) + `*-rce-*` (dùng `zip`).
+    - **Marshal CÓ chain detection**, nằm BÊN TRONG `marshal/3.2.4/marshal-rce-ruby-3.2.4.rb` và `marshal/3.4-rc/marshal-rce-ruby-3.4-rc.rb`. Tên file ghi "rce" nhưng script sinh cả detection lẫn RCE; bản 3.2.4 chỉ in detection. ⇒ câu "Marshal KHÔNG có detection variant (repo chỉ có RCE)" ở note ~425 là **SAI**.
+    - Ràng buộc kỹ thuật THẬT của Marshal:
+      - README: "observed to work up to Ruby 3.2.4"; bản 3.4-rc dùng cấu trúc khác (`Gem::Version` thay `Gem::Specification`) và cần `net/http` đã load.
+      - Payload là **script Ruby** (`Marshal.dump` object Gem, in hex), URL sửa trong source, không có CLI.
+      - URL callback là 1 file `.rz` từ xa; chain đụng đường dẫn cache Bundler `/tmp/cache/bundler/...`.
+    - Lab ruby-app dùng `FROM ruby:3.2-slim` (bản vá mới nhất của 3.2, có thể > 3.2.4) → **chưa biết chain có chạy không**.
+  - **klezVirus/deser-node** (GPL-3.0 theo sidebar):
+    - node-serialize / funcster / cryo; mode chỉ `-v rce` / `-v rshell`, có `-c <command>`.
+    - Lý do "không có bản detection" **không mạnh**: truyền `-c "curl http://<token>.<oob>"` là thành OOB, giống cách tool dùng ysoserial.
+    - Lý do thật: (1) node-serialize trùng hệt payload tool đã có (+ bản OOB); (2) funcster/cryo hiếm, cryo không chạy lúc parse; (3) thêm runtime Node + npm deps vào image; (4) GPL-3.0 nếu đóng gói kèm tool.
+- **Không code** (freeze). Nếu làm Marshal OOB: chạy script 3.2.4/3.4-rc qua `ruby` (đã có trong Docker), thay URL bằng callback OOB, test trên lab 3.2 — chờ user.
+
+**[2026-11-28 — ✅ `config.json`: MỌI khoá đều được kiểm tra theo cùng 1 luật (giá trị sai → cảnh báo `[!]` + dùng mặc định, không im lặng, không crash). User: "ok sửa hết đi, null dùng mặc định".]**
+- **Luật chung**: giá trị đúng → dùng; sai kiểu hoặc ngoài khoảng → `[!]` + mặc định; không có khoá → mặc định, không báo. Các giá trị "tắt" có chủ đích được giữ nguyên.
+- **[tool_config.py], 4 điểm**:
+  1. **Khoá lạ ở cấp ngoài cùng**:
+     - Thêm `_KNOWN_TOP_LEVEL_KEYS` (`tools, oob_domain, oob_collector_url, oob_wait_seconds, oob_ldap_port, replay`). `_load_raw_config` báo khoá lạ kèm gợi ý "did you mean …?" (`difflib.get_close_matches`, helper `_unknown_key_msg` dùng chung cho cả `replay.` và `tools.`).
+     - **Mỗi file config chỉ báo 1 lần** (`_warned_config_paths`), vì hàm này bị gọi rất nhiều lần mỗi lượt quét.
+     - Khoá bắt đầu bằng `_` (`"_comment"`) là ghi chú, không báo, ở cả cấp ngoài lẫn trong `replay`.
+     - Thêm: nội dung file JSON không phải object (vd list) → `[!]` + mặc định. Trước đó `.get` sẽ crash `AttributeError`.
+  2. **`oob_ldap_port`**: helper `_parse_port`, chỉ nhận số nguyên 1–65535; bool bị từ chối (trước `true` → cổng 1).
+     - **Vẫn nhận chuỗi số** `"1389"` (hành vi cũ có chủ đích, và env luôn là chuỗi).
+     - Env `ETHICALQUOC_OOB_LDAP_PORT` sai → cảnh báo, bỏ qua env, đọc tiếp config.
+     - Hằng `_DEFAULT_OOB_LDAP_PORT = 1389`.
+  3. **`tools`**: hàm mới `_tool_overrides`.
+     - Đường dẫn không phải chuỗi (số / null / list / bool) → `[!]` + đường dẫn mặc định (trước: số → `TypeError` ở `os.path.isabs`, crash cả lượt quét).
+     - Tên tool lạ (vd tên cũ `ysoserial_net`) → báo.
+     - `"tools"` không phải object → báo.
+     - **`""` vẫn = tắt tool**.
+     - ⚠️ Đổi hành vi: **`null` = dùng mặc định** (trước: tắt tool). User chốt.
+  4. **`oob_collector_url`**: không phải chuỗi → `[!]` + `http://127.0.0.1:9000` (trước: âm thầm dùng mặc định). **`""` vẫn = tắt tự xác nhận OOB**; `null` / thiếu khoá → mặc định.
+- **README** mục Configuration: thêm 1 gạch đầu dòng mô tả luật kiểm tra chung (cảnh báo + mặc định, "did you mean", khoá `_`, các giá trị "tắt", `null`, cổng LDAP).
+- **Test**: +14 test (`TestUnknownTopLevelKeys` 5, `TestOobLdapPort` 3, `TestToolPaths` 4, `TestOobCollectorUrl` 2) trong [TestCase/test_replay_config.py]; có test bảo đảm config.json đi kèm không có khoá lạ.
+- **Verify**:
+  - Suite **Ran 248, OK**.
+  - Pair-HAR **IDENTICAL** với `pairs_P_after.json`; eval TP=34 FP=9 FN=0 F1=0.883, type 7/7.
+  - `run --no-replay` comprehensive.har OK.
+  - Config đi kèm repo: **0 cảnh báo** trong cả 3 lần chạy.
+- **Test LIVE log** (user: "test chưa xem phần mới thêm vào có log lỗi đúng không"):
+  - Chạy `main.py run` thật với `ETHICALQUOC_CONFIG=<bad_config.json>` cố ý sai 12 chỗ, trên HAR 1 vector trỏ `127.0.0.1:1` (không gửi ra ngoài). Scratchpad `cfgtest/`.
+  - **Đủ 12/12 dòng `[!]` đúng nội dung**, tool chạy hết, không crash, report vẫn được ghi.
+  - 3 dòng cần đúng điều kiện mới hiện:
+    - `oob_wait_seconds` chỉ khi collector chạy (nếu collector unreachable thì OOB dừng trước bước chờ).
+    - `oob_ldap_port` chỉ khi domain OOB dạng `host:port` VÀ có vector JNDI (fastjson/Jackson). Domain dạng có chấm `oob.test` thì không đọc cổng.
+    - Env `ETHICALQUOC_OOB_LDAP_PORT=70000` → báo và bỏ qua.
+  - Payload ra đúng `ldap://host.docker.internal:1389` sau khi rơi về cổng mặc định.
+  - ✅ **ĐÃ SỬA (user: "ok sửa điểm 1 đi")**: giá trị trong log in theo kiểu JSON thay vì kiểu Python.
+    - Helper mới `_show(value)` trong [tool_config.py]: số in bằng `:g` (`10`, không `10.0`), còn lại in bằng `json.dumps` (`null`, `true`, `"10"`). Áp cho mọi cảnh báo của tools / oob_collector_url / oob_ldap_port / oob_wait_seconds / replay, gồm cả giá trị mặc định và dòng delay ≥ timeout.
+    - Ở replay, log hiện **giá trị gốc người dùng gõ** (biến `typed`) thay vì bản đã ép float (trước `-1` hiện thành `-1.0`).
+    - Riêng dòng env `ETHICALQUOC_OOB_LDAP_PORT` giữ `!r` (env không phải JSON).
+    - Test: +1 `TestWarningsUseJsonSpelling` (có `null`/`true`/`"10"`/`12`/`10`, không có `None`/`True`/`'10'`/`12.0`/`10.0`). Suite **249 OK**; live bad_config in đúng kiểu JSON; pair IDENTICAL; eval không đổi.
+  - Không sửa: `—` hiện thành `�` khi chạy `python -c` trên console Windows cp1252. Qua `main.py` thì hiển thị bình thường.
+
+**[2026-11-28 — ✅ `oob_wait_seconds` kiểm tra giá trị cùng chuẩn với mục `replay`. User: "ok sửa luôn đi".]**
+- **Trước** ([tool_config.py] `get_oob_wait_seconds`): `float(raw.get("oob_wait_seconds", 6))`, lỗi thì trả `6.0`. Hai trường hợp bị bỏ qua mà không báo gì:
+  - Số âm được dùng thẳng → [Replay/oob_confirm.py:187](Replay/oob_confirm.py#L187) `if wait > 0` nên bỏ qua bước chờ.
+  - Chữ / bool / list → âm thầm thành 6.
+- **Sau**: thêm hằng `_DEFAULT_OOB_WAIT_SECONDS = 6.0`.
+  - Thiếu khoá hoặc `null` → 6.
+  - Không phải số (gồm bool) → `[!] … must be a number` rồi dùng 6.
+  - Số âm → `[!] … must be >= 0` rồi dùng 6.
+  - `0` hợp lệ (hỏi collector ngay, không chờ).
+  - ⚠️ Đổi hành vi nhỏ: chuỗi số `"6"` trước được `float()` nhận, giờ bị từ chối (dùng mặc định 6 + cảnh báo), cho khớp quy tắc `replay` (chỉ nhận số JSON). config.json đi kèm là số `6` nên không ảnh hưởng.
+- **README** mục Configuration: thêm dòng `oob_wait_seconds` (chờ 1 lần/lượt quét, 0 = không chờ, giá trị sai → 6).
+- **Test**: +7 test `TestOobWaitSeconds` trong [TestCase/test_replay_config.py]. Suite **234 OK**, pair IDENTICAL với `pairs_P_after.json`, eval TP=34 FP=9 FN=0 (không đổi).
+- **Sự cố sau đó (cùng ngày)**: dòng `_DEFAULT_OOB_WAIT_SECONDS = 6.0` bị mất khỏi [tool_config.py], không nằm trong commit `5be9fc1`. Hậu quả: config thiếu khoá hoặc sai giá trị → `NameError` ở bước OOB; 3 test `TestOobWaitSeconds` ERROR. Config đi kèm (`6`) thì không chạm nhánh này nên vẫn chạy. User hỏi "kiểm tra lại tool_config.py" → phát hiện; user chốt "thêm lại dòng hằng số". Đã thêm lại ngay trên `def get_oob_wait_seconds()`. Suite **234 OK**, config rỗng → 6.0.
+- **4 điểm nhỏ** → đã sửa ở mục ngay trên (user: "ok sửa hết đi, null dùng mặc định").
+
 **[2026-11-28 — ✅ NGƯỠNG REPLAY CHUYỂN RA `config.json` (mục `"replay"`). User: "làm 1 file config… user vào thẳng config chỉnh 6s, 7s… chứ không mò code"; chốt "làm cái config trước" (trước task cài 1 bước). Mặc định GIỮ NGUYÊN → không đổi kết quả phát hiện.]**
 - **4 khoá**:
   - `time_delay_threshold_sec` = 4 (trước là hằng `TIME_DELAY_THRESHOLD_SEC`).

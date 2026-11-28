@@ -140,6 +140,7 @@ Third-party exploitation tools are **not bundled with a fixed absolute path** �
 }
 ```
 
+- **Every value is validated at startup.** A wrong type or out-of-range value is reported with a `[!]` line and replaced by its built-in default (the scan keeps running); an unknown key — e.g. a typo like `oob_wait_second` — is reported with a "did you mean …?" hint. Keys starting with `_` (e.g. `"_comment"`) are free-form notes and never reported. Deliberate "off" values are kept: a tool path of `""` disables that tool, and `"oob_collector_url": ""` disables OOB auto-confirmation; `null` for a tool path means "use the default". `oob_ldap_port` must be a port 1–65535.
 - Relative paths are resolved against the project root, so the tool works regardless of the drive letter or clone location.
 - To point at tools installed elsewhere, either edit `config.json` directly or set the `ETHICALQUOC_CONFIG` environment variable to a different config file path.
 - `ysoserial-all.jar`, `phpggc`, and [ysonet](https://github.com/irsdl/ysonet) (actively maintained fork/replacement of the now largely inactive `pwntester/ysoserial.net`) are all vendored under `tools/` — cloning the repo is enough, nothing to download separately for Java/PHP/.NET mutation. Only Gopherus is not bundled — install it separately and update `config.json` if you need the enhanced SSRF path (a manual fallback payload is generated even without it).
@@ -154,6 +155,7 @@ Third-party exploitation tools are **not bundled with a fixed absolute path** �
   | `request_timeout_sec` | `10` | HTTP timeout per replayed request |
 
   `time_delay_threshold_sec` must stay **below** `request_timeout_sec`, otherwise the request is cut off before it can exceed the threshold and the time-based signal never fires (the tool warns about this). The defaults are the values the tool was evaluated with — changing them changes what is flagged: lower similarity / ratio → more findings and more false positives; a higher delay threshold → slow-but-real sinks may be missed.
+- `oob_wait_seconds` (default `6`) — after replay, the tool waits this long **once per scan** before polling the OOB collector for callbacks, since out-of-band lookups can lag the request that triggered them. `0` polls immediately (may miss slow DNS / async callbacks); a negative or non-numeric value is reported and replaced by `6`.
 - `oob_domain` — set this to your own Burp Collaborator or Interactsh subdomain (or set `ETHICALQUOC_OOB_DOMAIN`) to have URLDNS and blind-SSRF payloads embed a real canary instead of a placeholder. Interaction logs must still be checked manually — this tool does not poll an OOB provider's API for you.
 
 ## Project structure

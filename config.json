@@ -3,7 +3,8 @@
         "ysoserial": "tools/java/ysoserial-all.jar",
         "phpggc": "tools/phpggc/phpggc",
         "ysonet": "tools/dotnet/ysonet.exe",
-        "gopherus": "tools/gopherus/gopherus.py"
+        "gopherus": "tools/gopherus/gopherus.py",
+        "ruby_gadgets": "tools/ruby"
     },
     "oob_domain": "oob.test",
     "oob_collector_url": "http://127.0.0.1:9000",

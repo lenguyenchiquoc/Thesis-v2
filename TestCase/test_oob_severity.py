@@ -30,7 +30,7 @@ class TestEscalateOnOob(unittest.TestCase):
 
     def test_lookup_only_is_not_critical(self):
         for t in ("java_urldns", "fastjson_oob", "jackson_oob",
-                  "oj_detection_oob", "yaml_detection_oob"):
+                  "oj_detection_oob", "yaml_detection_oob", "ruby_marshal_oob"):
             with self.subTest(t=t):
                 f = _finding("High", t)
                 oc._escalate_on_oob(f)

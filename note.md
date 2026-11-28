@@ -1,5 +1,54 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+**[2026-11-28 — ✅ FEATURE: Ruby Marshal lên được `oob_confirmed` bằng chain detection của GitHubSecurityLab/ruby-unsafe-deserialization, chép NGUYÊN BẢN vào `tools/ruby/`. User: "ok làm đi, tôi bật docker rồi" (sau khi chốt: tool phát hiện phải phủ cả target Ruby cũ → gửi mọi biến thể chain; dùng thẳng tool người ta, chỉ THÊM, không sửa logic có sẵn).]**
+- **Bước 0: ma trận phiên bản** (scratchpad `rubydemo/matrix.py` + `matrix.json`):
+  - Thiết lập: 7 image `ruby:*-slim` chính thức × 2 chain × có/không `net/http`; `Marshal.load` trong container tạm `--dns 192.168.65.254`; collector DNS :53.
+
+    | Chain | 2.7.8 | 3.0.7 | 3.1.7 | 3.2.4 | 3.2.11 | 3.3.14 | 3.4.13 |
+    |---|---|---|---|---|---|---|---|
+    | `3.2.4` | ✗ | ✗ | ✗ | ✔ | ✔ | ✗ | ✗ |
+    | `3.4-rc` | ✗ | ✗ | ✗ | ✔ | ✔ | ✔ (cần net/http) | ✗ |
+
+  - Lỗi quan sát được:
+    - 2.7–3.1: `NoMethodError each for nil` (cấu trúc Gem khác).
+    - 3.3/3.4 với chain 3.2.4: `Gem::SafeMarshal UnpermittedClassError`.
+    - 3.4.13 với chain 3.4-rc: `TypeError: wrong version string`.
+  - Mỗi lần cháy = 2 DNS hit (A + AAAA), rồi `ECONNREFUSED` (fetch HTTPS thất bại).
+  - **Tác dụng phụ: 0 file mới** trên target ở mọi lần (`find -newer`) → chain dừng trước bước tạo thư mục cache Bundler. Chưa test trường hợp fetch HTTPS THÀNH CÔNG (collector public trả HTTPS).
+  - Sinh payload bằng Ruby 2.7 / 3.1 / 3.4 đều cháy trên 3.2.11 ⇒ Ruby của máy chạy tool không quan trọng.
+  - Script 3.2.4 cần `ruby -ruri` (Ruby ≥ 3.3.1 không nạp sẵn URI).
+  - ⚠️ **Chưa phủ 2.7–3.1 và 3.4.x** → hướng phát triển: chain "Round Two" của devcraft/vakzz (2.0–3.2rc1), elttam Ruby 4.0.
+- **Code (chỉ THÊM)**:
+  - **[tools/ruby/]** (mới): `marshal/3.2.4/marshal-rce-ruby-3.2.4.rb`, `marshal/3.4-rc/marshal-rce-ruby-3.4-rc.rb`, `LICENSE` chép byte-for-byte từ commit `8c66d0e` (clone với `core.autocrlf=false`, giữ LF); `SOURCE.md` ghi commit, SHA-256, cách dùng, bảng phủ phiên bản.
+  - **[payloadMutation.py]**: method mới `_mutate_ruby_marshal_oob` + hằng `RUBY_MARSHAL_DETECTION_SCRIPTS`, `_RUBY_URL_LINE`, `_RUBY_HEX_LINE`.
+    - Quy trình: đọc script → thay **đúng 1 dòng** `url = "..."` trên bản copy trong bộ nhớ bằng `<oob>/x.rz` → `ruby -ruri -` (script qua stdin) → lấy **dòng hex đầu** (= detection; bỏ chain RCE) → base64 → payload `ruby_marshal_oob`.
+    - Chỉ chạy khi có OOB domain và `tools.ruby_gadgets` khác rỗng.
+    - Lỗi (thiếu file / layout script đổi / thiếu ruby / script lỗi) → dict `error` + `hint`, không raise.
+  - Chỗ chèn vào code cũ:
+    - cuối `_mutate_ruby`: +1 dòng `results.extend(self._mutate_ruby_marshal_oob())` (payload `@cmd` cũ giữ nguyên);
+    - [tool_config.py] `_DEFAULT_TOOLS` + [config.json]: `"ruby_gadgets": "tools/ruby"`;
+    - [Replay/oob_confirm.py] `_LOOKUP_OOB_TYPES`: + `"ruby_marshal_oob"` (confirm → High, không Critical: chỉ fetch).
+  - **[README.md]**: bảng định dạng (dòng Ruby Marshal) + Credits.
+- **Test**:
+  - +7 test `TestRubyMarshalDetectionChain` [TestCase/test_payload_mutation.py]: chỉ dòng url khác bản gốc; dùng dòng detection không phải RCE; giữ payload object-injection; không OOB → không chạy script; tool path `""` → tắt; thiếu ruby / thiếu script → báo lỗi; SHA-256 file vendored khớp; sinh thật bằng ruby (skip trên Windows, **chạy OK trong WSL**).
+  - [test_oob_severity] thêm `ruby_marshal_oob` vào nhóm lookup.
+  - Suite Windows **Ran 256, OK (skipped=1)**.
+- **LIVE** (ruby-app Ruby 3.2.11 :8085 / secure :8086, HAR cả DevTools + extension, quét trong WSL):
+  - **vuln: OOB confirmed 2 → 5**: `session@/api/dashboard`, `session@/api/profile`, `raw_body@/api/import` (Marshal) lên `oob_confirmed` 4 hit (2 chain × 2 DNS); Oj/YAML như cũ. Severity High (lookup).
+  - `session` gửi kèm `/api/import|import-config|restore-prefs` vẫn **weak** (đúng, endpoint đó không `Marshal.load` cookie) → không FP.
+  - **secure: 0 finding**.
+  - `docker diff ruby-vuln-app` sau quét: **rỗng** (không file nào).
+- **Regression**:
+  - Pair-HAR **41 = 41, không khác** so với `pairs_P_after.json`. pair6 có 6 vector `ruby_marshal` nhưng pair_dump chạy trên Windows (không ruby) nên `mutations_count` 0 cả trước lẫn sau. Trong WSL / Docker thì count Ruby Marshal sẽ +2 (mong đợi).
+  - eval TP=34 FP=9 FN=0 (không đổi).
+- **Suite trong WSL (có php/ruby/java thật)**: Ran 256 → **FAILED 12, skipped 2**. ⚠️ 12 FAIL **KHÔNG do thay đổi Ruby**, mà là test **phụ thuộc môi trường, có từ trước**:
+  - Các test bị FAIL nằm trong `TestModifyStringTargetsValuesNotKeys` (6), `TestFlipBooleanIsolatesEachField` (4), `TestModifyIntegerUsesPositionalReplace` (2).
+  - Chúng đếm số mutation PHP inline (vd `assertEqual(len(results), 4)`). Nhưng [payloadMutation.py:77](Analyze/payloadMutation.py#L77) (fix A2) trả `__mutated_php_choose() + [phpggc không lỗi] + _mutate_php_oob()`.
+  - Trên Windows phpggc lỗi (không có php) → bị lọc → còn 4 → PASS. Trong WSL phpggc chạy thật → thêm 8 Monolog/Laravel + 6 OOB → **18 != 4**.
+  - Từ trước tới nay suite chỉ chạy trên Windows nên không lộ.
+  - 7 test Ruby mới (kể cả sinh thật) PASS trong WSL.
+  - **CHƯA SỬA, chờ user.** Hướng sửa: trong 3 class test, mock `_php_mutation` / `_mutate_php_oob` hoặc chỉ đếm payload inline (`type` = modify_string / flip_boolean / modify_integer), để test không phụ thuộc máy có PHP. Chỉ sửa test, không đụng code tool.
+
 **[2026-11-28 — ⚠️ ĐÍNH CHÍNH LẬP LUẬN "detect-only" (user: "tool tôi cũng gọi whoami… cũng có tác động chạy lệnh trên target rồi mà"). KHÔNG SỬA CODE.]**
 - **User đúng.** Tool CÓ chạy lệnh trên target khi sink tồn tại:
   - `TEST_COMMANDS = ["id", "whoami", "hostname"]` ([payloadMutation.py:35](Analyze/payloadMutation.py#L35)), dùng cho pickle/jsonpickle/YAML/Node/Ruby/Oj/.NET/wrapper.
@@ -27,6 +76,16 @@
     - node-serialize / funcster / cryo; mode chỉ `-v rce` / `-v rshell`, có `-c <command>`.
     - Lý do "không có bản detection" **không mạnh**: truyền `-c "curl http://<token>.<oob>"` là thành OOB, giống cách tool dùng ysoserial.
     - Lý do thật: (1) node-serialize trùng hệt payload tool đã có (+ bản OOB); (2) funcster/cryo hiếm, cryo không chạy lúc parse; (3) thêm runtime Node + npm deps vào image; (4) GPL-3.0 nếu đóng gói kèm tool.
+- **DEMO sinh payload (28/11, user: "cái ruby tool đó dùng làm sao ví dụ")**:
+  - `git clone --depth 1` repo vào scratchpad `dl/` (commit `8c66d0e`, 17/10/2024). Repo có 14 file:
+    - `marshal/3.2.4/`, `marshal/3.4-rc/`: script `.rb`;
+    - `oj/3.3/`, `ox/3.3/`, `yaml/3.3/`: mỗi thư mục có `*-detection-*`, `*-rce-*` và script `*_load.rb`.
+  - **Cách dùng Marshal**: chỉ thay đúng **dòng 108** `url = "..."` (124 dòng, không đụng dòng khác) → `ruby - < script` (WSL Ruby 3.3.8) → in 2 dòng hex:
+    - dòng 1 = **detection chain**: 562 byte, bắt đầu `0408` (Marshal 4.8), có token, class `Gem::SpecFetcher` / `Gem::Version` / `Gem::RequestSet::Lockfile` / `Gem::Source` / `URI::HTTP`; base64 `BAhbB2MVR2Vt…` dùng được làm cookie;
+    - dòng 2 = **RCE chain** (`zip -TmTT="$(id>/tmp/marshal-poc)"`) → tool **chỉ lấy dòng 1**.
+    - Bước sinh payload an toàn: mọi `Marshal.load` trong script đều bị comment.
+  - **YAML/Oj/Ox**: file tĩnh, chỉ thay `{CALLBACK_URL}`.
+  - ⚠️ **Tác dụng phụ trên target**: hàm detection tên là `call_url_and_create_folder`, `@port` = path traversal tới `/tmp/cache/bundler/git/any-c5fe…/` ⇒ khi cháy, chain **có thể tạo thư mục** trên target, không chỉ gọi URL. Cần xác nhận ở bước 0 (diff filesystem container) và ghi vào thesis.
 - **Không code** (freeze). Nếu làm Marshal OOB: chạy script 3.2.4/3.4-rc qua `ruby` (đã có trong Docker), thay URL bằng callback OOB, test trên lab 3.2 — chờ user.
 
 **[2026-11-28 — ✅ `config.json`: MỌI khoá đều được kiểm tra theo cùng 1 luật (giá trị sai → cảnh báo `[!]` + dùng mặc định, không im lặng, không crash). User: "ok sửa hết đi, null dùng mặc định".]**

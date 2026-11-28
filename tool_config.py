@@ -11,6 +11,8 @@ _DEFAULT_TOOLS = {
     "phpggc": "tools/phpggc/phpggc",
     "ysonet": "tools/dotnet/ysonet.exe",
     "gopherus": "tools/gopherus/gopherus.py",
+    # GitHubSecurityLab/ruby-unsafe-deserialization, vendored unmodified (tools/ruby/SOURCE.md)
+    "ruby_gadgets": "tools/ruby",
 }
 
 _config_cache = None

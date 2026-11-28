@@ -118,7 +118,7 @@ _EXEC_OOB_TYPES = frozenset({
 # Ruby Gem::Requirement->RemoteFetcher which deliberately stops at the fetch).
 _LOOKUP_OOB_TYPES = frozenset({
     "java_urldns", "fastjson_oob", "jackson_oob",
-    "oj_detection_oob", "yaml_detection_oob",
+    "oj_detection_oob", "yaml_detection_oob", "ruby_marshal_oob",
 })
 
 

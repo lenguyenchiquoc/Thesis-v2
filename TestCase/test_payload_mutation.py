@@ -32,7 +32,23 @@ def decoded_payloads(results: list) -> list:
     return [base64.b64decode(r["payload"]).decode() for r in results]
 
 
-class TestModifyStringTargetsValuesNotKeys(unittest.TestCase):
+class _InlinePhpOnly(unittest.TestCase):
+    """The 3 classes below test ONLY the inline PHP mutators (flip_boolean / modify_string /
+    modify_integer). Since fix A2, mutate() also appends phpggc gadget chains and PHP OOB
+    canaries (payloadMutation.py `mutate`, field-hint branch) — those exist only when `php`
+    is installed, so exact counts passed on Windows (no php -> phpggc errors filtered) and
+    failed in WSL/Docker (18 != 4). Stub both out so these tests give the same result on any
+    machine; phpggc/OOB paths have their own tests (TestPhpTypeJuggling, fallback tests in
+    test_exploitability_analysis)."""
+
+    def setUp(self):
+        for name in ("_php_mutation", "_mutate_php_oob"):
+            p = patch.object(PayloadMutation, name, return_value=[])
+            p.start()
+            self.addCleanup(p.stop)
+
+
+class TestModifyStringTargetsValuesNotKeys(_InlinePhpOnly):
     """Regression: __modify_string() phai chi doi VALUE, khong bao gio dung
     vao KEY (ten field) - truoc fix, payload that tu result1.json sinh ra
     7/11 mutation sai (doi ten field thay vi gia tri)."""
@@ -84,7 +100,7 @@ class TestModifyStringTargetsValuesNotKeys(unittest.TestCase):
                              "Key 'username' bi doi ten - regression cua bug dam key/value")
 
 
-class TestFlipBooleanIsolatesEachField(unittest.TestCase):
+class TestFlipBooleanIsolatesEachField(_InlinePhpOnly):
     """Regression: __flip_boolean() phai (1) khong dung vao noi dung string
     khong lien quan, (2) sinh 1 mutation RIENG cho MOI field boolean thay vi
     doi tat ca cung luc."""
@@ -126,7 +142,7 @@ class TestFlipBooleanIsolatesEachField(unittest.TestCase):
         self.assertTrue(payloads[0].endswith('"admin";b:1;}}'))
 
 
-class TestModifyIntegerUsesPositionalReplace(unittest.TestCase):
+class TestModifyIntegerUsesPositionalReplace(_InlinePhpOnly):
     def test_two_fields_with_same_integer_value_mutated_independently(self):
         payload = 'a:2:{s:5:"level";i:5;s:5:"score";i:5;}'
         results = mutate(payload, "modify_integer")
@@ -661,6 +677,9 @@ class TestRubyMarshalDetectionChain(unittest.TestCase):
         def run(cmd, **kw):
             if cmd[:2] == ["ruby", "-ruri"]:                 # gadget script on stdin
                 seen.append(kw["input"])
+                # bug Q: must run from the filesystem root, never the tool dir (the 3.4-rc
+                # script embeds cwd-derived paths into the payload)
+                assert kw.get("cwd") == os.path.abspath(os.sep), kw.get("cwd")
                 out = f"Detection gadget chain using callback URL x:\n{self.DET}\n{self.RCE}\n".encode()
                 return sp.CompletedProcess(cmd, 0, out, b"")
             return sp.CompletedProcess(cmd, 0, "BAhvOgtPYmplY3QA\n", "")   # plain `ruby -e` helper
@@ -736,6 +755,10 @@ class TestRubyMarshalDetectionChain(unittest.TestCase):
             self.assertEqual(raw[:2], b"\x04\x08", "Marshal 4.8 stream")
             self.assertIn(b"tok9.oob.test/x.rz", raw)
             self.assertIn(b"Gem::RequestSet::Lockfile", raw)
+            # bug Q: no path of the scanner machine may travel to the target
+            self.assertNotIn(self.ROOT.encode(), raw)
+            self.assertNotIn(os.getcwd().encode(), raw)
+            self.assertNotIn(b"Thesis", raw)
 
 
 if __name__ == "__main__":

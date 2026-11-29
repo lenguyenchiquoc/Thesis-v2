@@ -1235,7 +1235,9 @@ class PayloadMutation:
 
             b64 = result.stdout.strip()
             payload = self._make_payload("ruby_marshal", "Marshal.dump helper", cmd, b64)
-            payload["note"] = "Generic Marshal object — replace with a real gadget chain for the target Ruby framework"
+            payload["note"] = ("Generic Marshal object (in-band marker only, no gadget, nothing executes) — "
+                               "the OOB detection gadget chains (ruby_marshal_oob) are added separately "
+                               "when an OOB domain is set")
             results.append(payload)
 
         results.extend(self._mutate_ruby_marshal_oob())
@@ -1258,6 +1260,7 @@ class PayloadMutation:
     )
     _RUBY_URL_LINE = re.compile(rb'^url\s*=\s*"[^"]*"', re.M)
     _RUBY_HEX_LINE = re.compile(rb'^[0-9a-f]{40,}\r?$', re.M)
+    _NEUTRAL_CWD = os.path.abspath(os.sep)
 
     def _mutate_ruby_marshal_oob(self) -> Mutations:
         oob = get_oob_domain()
@@ -1285,8 +1288,14 @@ class PayloadMutation:
                 continue
             script = self._RUBY_URL_LINE.sub(f'url = "{callback}"'.encode(), source, count=1)
             try:
+                # cwd = filesystem root (bug Q, 2026-11-29): the upstream script calls
+                # Gem::RequestSet::Lockfile.new('','',''), which stores paths derived from the
+                # process's working directory (@gem_deps_file/@gem_deps_dir) inside the payload.
+                # Run from the tool dir and the tester's local path (possibly a username) was
+                # shipped to the target. "/" (or "C:\") carries no user/project information.
                 result = subprocess.run(["ruby", "-ruri", "-"], input=script,
-                                        capture_output=True, timeout=30)
+                                        capture_output=True, timeout=30,
+                                        cwd=self._NEUTRAL_CWD)
             except (subprocess.SubprocessError, OSError):
                 results.append({
                     "error": "ruby not found or timed out while generating the Marshal detection chain",

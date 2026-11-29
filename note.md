@@ -1,5 +1,50 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+**[2026-11-29 — 📋 Output EXTENSION của user trên Ruby vuln :8085 (`ethicalquoc-report-2026-11-29T03-23-08.json`) sau khi thêm chain Marshal; so với các lần quét Ruby trước. 🐞 Q phát hiện — CHƯA SỬA, chờ user.]**
+- **So sánh**:
+
+  | | ruby3 (22/11) | harRuby / harRuby_v2 (25–26/11) | ruby6 (25/11) | **extension 29/11** |
+  |---|---|---|---|---|
+  | vectors / findings | 173 / 19 | 165 / 19 | 13 / 8 | **183 / 21** |
+  | strong / OOB confirmed | 5 / 2 | 5 / 2 | 5 / 2 | **5 / 5** |
+  | Marshal `session@/api/profile`, `@/api/dashboard`, `raw_body@/api/import` | strong, không OOB | strong, không OOB | strong, không OOB | **strong + `oob_confirmed` (4 hit mỗi cái)** |
+  | Oj `/api/restore-prefs`, YAML `/api/import-config` | OOB 2 hit | OOB | OOB | OOB 2 hit (như cũ) |
+  | `mutations_count` Marshal | 3 | 3 | 3 | **5** (+2 chain) |
+
+  - `strong` vẫn 5: Marshal đã strong nhờ in-band, nay thêm bằng chứng OOB.
+  - Không có FP mới: `session` gửi kèm logout / import / import-config / restore-prefs / profile.html / dashboard.html vẫn **weak**, cả 2 chain `ruby_marshal_oob` đều weak ở đó (endpoint không `Marshal.load` cookie).
+  - 11 `ref_tag` = cookie của lab Java rò qua localhost (nhiễu đã biết).
+  - Response 500 ở sink thật lộ đúng dấu chain: `ECONNREFUSED … <token>.oob.test:443 (s3://…/quick/Marshal.4.8/name-.gemspec.rz)` = fetch HTTPS thất bại sau khi DNS đã gọi về.
+- **Ghi chú `notes` vẫn là câu cũ** ("Try Marshal-based gadget chain…"): `serve` được khởi động giữa 2 thay đổi (sau khi thêm chain, trước khi sửa note ngày 29/11) → cần restart `serve` để extension dùng text mới.
+- **🐞 Q (rò thông tin máy người quét vào payload)**:
+  - Payload chain `3.4-rc` chứa `@gem_deps_file "/mnt/d/Thesis/thesis"`, `@gem_deps_dir "/mnt/d/Thesis"` (đã decode base64 để kiểm).
+  - Nguyên nhân: script upstream gọi `Gem::RequestSet::Lockfile.new('','','')`, hàm này ghi đường dẫn dựa trên **thư mục làm việc** của tiến trình `ruby` (= thư mục chạy tool).
+  - Hậu quả: payload gửi cho target mang đường dẫn trên máy người kiểm thử (có thể chứa tên user, vd `/home/<user>/...`). Không ảnh hưởng phát hiện, nhưng là rò thông tin.
+  - ✅ **ĐÃ SỬA (29/11, user: "ok sửa bug Q đi")**:
+    - [payloadMutation.py] `_mutate_ruby_marshal_oob` chạy `ruby` với `cwd=_NEUTRAL_CWD = os.path.abspath(os.sep)` (`/` hoặc `C:\`, không chứa user / project). Không dùng `tempfile.gettempdir()` vì trên Windows nó nằm trong `C:\Users\<user>\...`. Script upstream không đổi.
+    - Kiểm tra: payload 3.4-rc giờ có `@gem_deps_file "/"`, `@gem_deps_dir "/"`; không còn `/mnt/d` hay `Thesis`.
+    - Quét lại live ruby-app (WSL): vẫn **5 OOB confirmed** (3 Marshal × 4 hit, Oj / YAML × 2), `path_leak=False` ở mọi vector, `docker diff` rỗng.
+    - Test: `fake_run` khẳng định `cwd == os.path.abspath(os.sep)`; test sinh thật (WSL) khẳng định payload không chứa thư mục repo / cwd / "Thesis".
+- **✅ `qtype` cho mỗi DNS hit (user yêu cầu cùng lúc)**:
+  - [Server/oob_collector.py] thêm `_qtype_name` (A / AAAA / CNAME / MX / TXT / SRV / HTTPS / ANY, còn lại `TYPE<n>`); DNS handler truyền `{"qtype": …}`.
+  - `HitStore.record(..., extra=None)` thêm field phụ vào hit, **không cho ghi đè** token / kind / src / detail / ts; log console in thêm `qtype=…`.
+  - Test mới [TestCase/test_oob_collector.py] (4): tên qtype; extra không đè khoá lõi; DNS handler thật (UDP cổng ngẫu nhiên) nhận A + AAAA → 2 hit `["A","AAAA"]`.
+  - ⚠️ Lúc quét live, collector đang nhận hit là **PID 5220 của user** (start-oob.bat, bật 10:05, code CŨ) nên hit live chưa có `qtype`; collector tôi bật trùng cổng không nhận được. Không tắt collector của user. **User cần restart `start-oob.bat`** thì log mới có `qtype`.
+- **Verify**: suite Windows **260 OK (skipped=1)**; WSL `TestRubyMarshalDetectionChain` 7 OK (gồm sinh thật); pair IDENTICAL với `pairs_NOTE_after.json`; eval TP=34 FP=9 FN=0.
+
+**[2026-11-29 — ✅ CẬP NHẬT 2 DÒNG GHI CHÚ RUBY ĐÃ LỖI THỜI (user: "sửa mấy dòng ghi chú cũ đi"). Chỉ đổi chữ, không đổi logic.]**
+- [ExploitabilityAnalysis.py] `_analyze_ruby` (nhánh Marshal):
+  - Trước: "Try Marshal-based gadget chain (e.g. via a ruby -e helper script)".
+  - Sau: "Mutation sends a benign Marshal object (in-band marker) plus, when an OOB domain is set, the GitHubSecurityLab detection gadget chains (OOB callback, observed to fire on Ruby 3.2.x-3.3.x; not on 2.7-3.1 or 3.4.x)".
+  - Câu mới không chứa "confirmed" (test C2 `test_marshal_notes_say_detected_not_confirmed`).
+- [payloadMutation.py] `_mutate_ruby`, note của payload `ruby_marshal`:
+  - Trước: "Generic Marshal object — replace with a real gadget chain for the target Ruby framework".
+  - Sau: "Generic Marshal object (in-band marker only, no gadget, nothing executes) — the OOB detection gadget chains (ruby_marshal_oob) are added separately when an OOB domain is set".
+- **Verify**:
+  - Suite **256 OK (skipped=1)**.
+  - Pair-HAR 41 = 41, **6 finding khác CHỈ ở `notes`** (6 vector `ruby_marshal` của pair6 — đúng dòng vừa đổi), không trường nào khác đổi.
+  - eval TP=34 FP=9 FN=0, type 7/7 (không đổi).
+
 **[2026-11-28 — ✅ FEATURE: Ruby Marshal lên được `oob_confirmed` bằng chain detection của GitHubSecurityLab/ruby-unsafe-deserialization, chép NGUYÊN BẢN vào `tools/ruby/`. User: "ok làm đi, tôi bật docker rồi" (sau khi chốt: tool phát hiện phải phủ cả target Ruby cũ → gửi mọi biến thể chain; dùng thẳng tool người ta, chỉ THÊM, không sửa logic có sẵn).]**
 - **Bước 0: ma trận phiên bản** (scratchpad `rubydemo/matrix.py` + `matrix.json`):
   - Thiết lập: 7 image `ruby:*-slim` chính thức × 2 chain × có/không `net/http`; `Marshal.load` trong container tạm `--dns 192.168.65.254`; collector DNS :53.
@@ -47,7 +92,11 @@
   - Trên Windows phpggc lỗi (không có php) → bị lọc → còn 4 → PASS. Trong WSL phpggc chạy thật → thêm 8 Monolog/Laravel + 6 OOB → **18 != 4**.
   - Từ trước tới nay suite chỉ chạy trên Windows nên không lộ.
   - 7 test Ruby mới (kể cả sinh thật) PASS trong WSL.
-  - **CHƯA SỬA, chờ user.** Hướng sửa: trong 3 class test, mock `_php_mutation` / `_mutate_php_oob` hoặc chỉ đếm payload inline (`type` = modify_string / flip_boolean / modify_integer), để test không phụ thuộc máy có PHP. Chỉ sửa test, không đụng code tool.
+  - ✅ **ĐÃ SỬA (29/11, user: "ok, sửa 12 test php đi")**, chỉ sửa test, không đụng code tool.
+    - Thêm base class `_InlinePhpOnly` trong [TestCase/test_payload_mutation.py]: `setUp` patch `PayloadMutation._php_mutation` + `_mutate_php_oob` trả `[]` (có `addCleanup`).
+    - 3 class `TestModifyStringTargetsValuesNotKeys` / `TestFlipBooleanIsolatesEachField` / `TestModifyIntegerUsesPositionalReplace` kế thừa nó ⇒ chỉ kiểm mutator inline, đúng mục đích ghi trong docstring. Phần phpggc/OOB đã có test riêng (TestPhpTypeJuggling, fallback trong test_exploitability_analysis).
+    - 12 test: **OK trên cả Windows lẫn WSL**. Suite Windows **256 OK (skipped=1)**.
+    - Suite **WSL đầy đủ: Ran 256, OK (skipped=2)** trong 303s (trước: FAILED 12). Bộ test giờ xanh trên cả máy có lẫn không có php / ruby.
 
 **[2026-11-28 — ⚠️ ĐÍNH CHÍNH LẬP LUẬN "detect-only" (user: "tool tôi cũng gọi whoami… cũng có tác động chạy lệnh trên target rồi mà"). KHÔNG SỬA CODE.]**
 - **User đúng.** Tool CÓ chạy lệnh trên target khi sink tồn tại:

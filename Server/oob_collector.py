@@ -48,17 +48,22 @@ class HitStore:
         self._cap = cap_per_token
         self._lock = threading.Lock()
 
-    def record(self, token: str, kind: str, src: str, detail: str):
+    def record(self, token: str, kind: str, src: str, detail: str, extra: dict | None = None):
+        """`extra` adds kind-specific fields to the hit (e.g. DNS `qtype`); the core keys
+        token/kind/src/detail/ts and their meaning stay unchanged for every consumer."""
         if not token:
             token = "_none"
         hit = {"token": token, "kind": kind, "src": src, "detail": detail,
                "ts": time.time()}
+        added = {k: v for k, v in (extra or {}).items() if k not in hit}
+        hit.update(added)
         with self._lock:
             lst = self._by_token.setdefault(token, [])
             if len(lst) < self._cap:
                 lst.append(hit)
             self._recent.append(hit)
-        print(f"    [oob] {kind} hit  token={token}  from={src}  {detail}")
+        tail = "".join(f"  {k}={v}" for k, v in added.items())
+        print(f"    [oob] {kind} hit  token={token}  from={src}  {detail}{tail}")
 
     def hits_for(self, token: str) -> list:
         with self._lock:
@@ -142,6 +147,18 @@ def _parse_qname(data: bytes, offset: int):
     return labels, offset
 
 
+# DNS query types a resolver typically sends for one name lookup (getaddrinfo asks for
+# both A and AAAA, so one fired canary usually shows up as two DNS hits).
+_QTYPE_NAMES = {1: "A", 28: "AAAA", 5: "CNAME", 15: "MX", 16: "TXT", 33: "SRV", 65: "HTTPS", 255: "ANY"}
+
+
+def _qtype_name(raw: bytes) -> str:
+    if len(raw) != 2:
+        return "?"
+    code = int.from_bytes(raw, "big")
+    return _QTYPE_NAMES.get(code, f"TYPE{code}")
+
+
 def make_dns_handler(store: HitStore, answer_ip: str):
     ip_bytes = socket.inet_aton(answer_ip)
 
@@ -158,7 +175,8 @@ def make_dns_handler(store: HitStore, answer_ip: str):
                 qclass = data[end + 2:end + 4]
                 qname = ".".join(labels)
                 token = labels[0].lower() if len(labels) >= 2 else ""
-                store.record(token, "dns", self.client_address[0], qname)
+                store.record(token, "dns", self.client_address[0], qname,
+                             {"qtype": _qtype_name(qtype)})
                 question = data[12:end + 4]
                 header = tid + b"\x81\x80" + qdcount.to_bytes(2, "big") + \
                     b"\x00\x01" + b"\x00\x00" + b"\x00\x00"

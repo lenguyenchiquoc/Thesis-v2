@@ -79,5 +79,87 @@ class TestOobConfirmEscalates(unittest.TestCase):
         self.assertIsNone(miss["severity_note"])
 
 
+class TestOobAttemptLabels(unittest.TestCase):
+    """2026-11-30: every attempt says whether it carries an OOB canary (and its kind), and a
+    confirmed finding says which attempt(s) the hit can come from. The token is per vector,
+    so with 2+ canaries the report must NOT claim which one fired."""
+
+    def test_every_oob_payload_type_in_payloadMutation_is_classified(self):
+        import re
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               "Analyze", "payloadMutation.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        types = set(re.findall(r'_make_payload\(\s*"([a-z_]+)"', src))
+        types |= set(re.findall(r'tag, desc = "([a-z_]+)"', src))
+        oob_like = {t for t in types if "oob" in t or "urldns" in t or "escalation" in t or "canary" in t}
+        self.assertTrue(oob_like, "regex found no OOB payload types")
+        for t in sorted(oob_like):
+            self.assertIsNotNone(oc.oob_kind(t), f"OOB payload type {t} has no oob_kind")
+        for t in ("ruby_marshal", "php_object", "modify_string", "pickle_rce", None):
+            self.assertIsNone(oc.oob_kind(t), t)
+        self.assertEqual(oc.oob_kind("pickle_oob"), "exec")
+        self.assertEqual(oc.oob_kind("ruby_marshal_oob"), "lookup")
+
+    def test_indices_skip_in_band_and_skipped_attempts(self):
+        attempts = [{"oob_canary": False}, {"oob_canary": True}, {"oob_canary": True, "skipped": True},
+                    {"oob_canary": True}]
+        self.assertEqual(oc.oob_attempt_indices(attempts), [1, 3])
+
+    def _confirm(self, finding):
+        with mock.patch.object(oc, "get_oob_wait_seconds", return_value=0), \
+             mock.patch.object(oc, "collector_probe", return_value=(True, None)), \
+             mock.patch.object(oc, "get_oob_collector_url", return_value="http://127.0.0.1:9000"), \
+             mock.patch.object(oc, "poll_oob", return_value=2):
+            oc.oob_confirm([finding], {0: "tok"}, "oob.test")
+        return finding["indicators"]
+
+    def test_single_canary_is_named_as_the_source(self):
+        f = _finding("High", "oj_object", "oj_detection_oob")
+        f["oob_attempts"] = [1]
+        ind = self._confirm(f)
+        self.assertIn("attempts[1] oj_detection_oob", ind[1])
+        self.assertIn("the only OOB canary", ind[1])
+
+    def test_several_canaries_are_listed_without_claiming_which(self):
+        f = _finding("High", "ruby_marshal", "ruby_marshal_oob", "ruby_marshal_oob")
+        f["attempts"][1]["chain"], f["attempts"][2]["chain"] = "c-3.2.4", "c-3.4-rc"
+        f["oob_attempts"] = [1, 2]
+        ind = self._confirm(f)
+        self.assertIn("attempts[1] ruby_marshal_oob (c-3.2.4)", ind[1])
+        self.assertIn("attempts[2] ruby_marshal_oob (c-3.4-rc)", ind[1])
+        self.assertIn("cannot tell which one fired", ind[1])
+
+    def test_no_attribution_line_without_oob_attempts(self):
+        f = _finding("High", "php_object_oob")
+        ind = self._confirm(f)
+        self.assertEqual(len(ind), 1)
+
+
+class TestServeLabelsAttempts(unittest.TestCase):
+    def test_run_pipeline_marks_attempts_and_lists_oob_attempts(self):
+        from Server import serve
+        mutations = [{"type": "ruby_marshal", "payload": "YQ=="},
+                     {"type": "ruby_marshal_oob", "chain": "c", "payload": "Yg=="}]
+        entry = {"vector": {"url": "http://h/", "method": "GET", "location": "cookie", "name": "s"},
+                 "fingerprint": {"type": "Ruby"}, "exploit_analysis": {"severity": "High"},
+                 "normalized": [], "mutations": mutations}
+        replay = {"baseline": {"status": 200, "length": 1}, "mutated": {"status": 200, "length": 1},
+                  "signal": "weak", "indicators": []}
+        with mock.patch.object(serve, "HarLoader") as hl, \
+             mock.patch.object(serve, "VectorFiltering"), \
+             mock.patch.object(serve, "cleanfilter") as cf, \
+             mock.patch.object(serve, "_analyze_one", return_value=entry), \
+             mock.patch.object(serve, "get_oob_domain", return_value="oob.test"), \
+             mock.patch.object(serve.ReplayRequest, "replay", return_value=replay), \
+             mock.patch.object(serve, "oob_confirm", return_value={"status": "ran"}):
+            hl.return_value.parse_data.return_value = [entry["vector"]]
+            cf.return_value._clean_all.return_value = [entry["vector"]]
+            res = serve.run_pipeline({"log": {"entries": []}}, do_replay=True)
+        f = res["findings"][0]
+        self.assertEqual([(a["oob_canary"], a["oob_kind"]) for a in f["attempts"]],
+                         [(False, None), (True, "lookup")])
+        self.assertEqual(f["oob_attempts"], [1])
+
+
 if __name__ == "__main__":
     unittest.main()

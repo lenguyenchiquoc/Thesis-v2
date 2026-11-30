@@ -64,6 +64,42 @@ function oobLine(oob) {
   return `<div class="kv" style="margin-top:4px;color:#6b7280">OOB: not configured (detect-only)</div>`;
 }
 
+// Which attempts carry an OOB canary, and what the collector result says about them. The
+// token is per vector, so with 2+ canaries a hit cannot be pinned on one of them.
+function oobSourcesHtml(f) {
+  if (!Array.isArray(f.oob_attempts)) return "";   // report from before 2026-11-30: no data
+  const att = f.attempts || [];
+  const idx = f.oob_attempts;
+  if (!idx.length) return `<div class="kv">OOB canaries sent: none on this vector</div>`;
+  const list = idx.map((i) => `<code>[${i}]</code> ${esc(att[i].payload_type)}` +
+    (att[i].chain ? ` · ${esc(att[i].chain)}` : "") + ` (${esc(att[i].oob_kind)})`).join(", ");
+  let verdict;
+  if (!f.oob_confirmed) verdict = "→ none of them called back";
+  else if (idx.length === 1) verdict = `→ the callback came from <code>[${idx[0]}]</code> (only canary sent)`;
+  else verdict = "→ the callback came from one or more of these (they share the token, so which one fired is unknown)";
+  return `<div class="kv">OOB canaries sent: ${list} <b>${verdict}</b></div>`;
+}
+
+function oobCanaryTitle(f, a) {
+  if (a.skipped) return "OOB canary — not sent (skipped)";
+  if (!f.oob_confirmed) return "This payload calls back out-of-band; no callback was received for this vector's token";
+  const n = (f.oob_attempts || []).length;
+  return n > 1 ? `A callback was received on this vector's token; ${n} canaries share it, so it may or may not be this one`
+               : "The callback received on this vector's token came from this payload (only canary sent)";
+}
+
+// Per-attempt canary pill. "token hit ✓" + dark style ONLY when this is the vector's sole
+// canary (then the hit is provably this payload). With 2+ canaries sharing the token the
+// pill stays neutral ("shared token hit") — the collector cannot tell which one fired.
+function oobCanaryPill(f, a) {
+  const hit = f.oob_confirmed && !a.skipped;
+  const sole = (f.oob_attempts || []).length === 1;
+  let cls = "pill oob-canary", suffix = "";
+  if (hit && sole) { cls += " fired"; suffix = " · token hit ✓"; }
+  else if (hit) { cls += " shared"; suffix = " · shared token hit"; }
+  return ` <span class="${cls}" title="${esc(oobCanaryTitle(f, a))}">OOB canary · ${esc(a.oob_kind)}${suffix}</span>`;
+}
+
 function render(data) {
   const s = data.stats || {};
   document.getElementById("sub").innerHTML =
@@ -93,6 +129,7 @@ function render(data) {
         ? `<span class="pill ev-oob">callback received ✓</span>`
         : `<span class="pill ev-static">no callback</span>`;
       h += `<div class="kv">OOB token: <code>${esc(f.oob_token)}</code> ${oobStat} <span class="kv" style="display:inline">(match dòng collector <code>start-oob.bat</code>)</span></div>`;
+      h += oobSourcesHtml(f);
     }
     h += `<div class="meta">` +
          `<span class="label">Severity</span>${sevPill(f.severity)}` +
@@ -107,16 +144,20 @@ function render(data) {
     if (attempts.length) {
       const nStrong = attempts.filter((a) => a.signal === "strong").length;
       const nSkipped = attempts.filter((a) => a.signal === "skipped" || a.skipped).length;
+      const nOob = attempts.filter((a) => a.oob_canary).length;
       h += `<details class="attempts"><summary>Attempts (${attempts.length})` +
            (nStrong ? ` · <span class="code err">${nStrong} strong</span>` : "") +
+           (nOob ? ` · ${nOob} OOB canar${nOob > 1 ? "ies" : "y"}` : "") +
            (nSkipped ? ` · ${nSkipped} skipped` : "") + `</summary>`;
-      for (const a of attempts) {
+      attempts.forEach((a, i) => {
         const codes = a.baseline && a.mutated
           ? ` <span class="kv" style="display:inline">${statusCode(a.baseline.status)} → ${statusCode(a.mutated.status)}</span>`
           : "";
         h += `<details class="attempt"><summary>` +
+             `<span class="kv" style="display:inline">[${i}]</span> ` +
              `<span class="pill ptype">${esc(a.payload_type)}</span>${a.chain ? ` <span class="kv" style="display:inline">· ${esc(a.chain)}</span>` : ""}` +
              sigBadge(a.signal) +
+             (a.oob_canary ? oobCanaryPill(f, a) : "") +
              (a.signal === "skipped" || a.skipped ? ` <span class="badge safe">skipped</span>` : "") + codes +
              `</summary>`;
         if (a.payload) h += `<div class="kv">Payload sent:</div><pre>${esc(a.payload)}</pre>`;
@@ -127,7 +168,7 @@ function render(data) {
         }
         for (const ind of (a.indicators || [])) h += `<div class="ind${isStrongInd(ind) ? " strong" : ""}">• ${esc(ind)}</div>`;
         h += `</details>`;
-      }
+      });
       h += `</details>`;
     }
     h += `</div>`;

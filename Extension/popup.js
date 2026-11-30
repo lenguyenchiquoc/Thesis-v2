@@ -100,10 +100,19 @@ function detailHtml(f) {
   if (f.notes) h += `<div class="muted" style="margin-top:4px;">${esc(f.notes)}</div>`;
   if (f.normalized && f.normalized.length)
     h += `<div style="margin-top:4px;">Normalized: <span class="copy">${esc(String(f.normalized[0]).slice(0, 160))}</span></div>`;
-  for (const a of f.attempts || []) {
+  const idx = f.oob_attempts || [];
+  if (f.oob_token && Array.isArray(f.oob_attempts)) {
+    const verdict = !idx.length ? "none sent"
+      : !f.oob_confirmed ? "no callback"
+      : idx.length === 1 ? `callback from [${idx[0]}]`
+      : "callback from one of these (shared token)";
+    h += `<div class="muted" style="margin-top:4px;">OOB canaries: ${idx.map((i) => "[" + i + "]").join(", ") || "-"} — ${esc(verdict)}</div>`;
+  }
+  (f.attempts || []).forEach((a, i) => {
     h += `<div style="margin-top:6px; padding:6px; background:#fff; border:1px solid #eef0f3; border-radius:6px;">`;
-    h += `<div><b>${esc(a.payload_type)}</b>${a.chain ? " · " + esc(a.chain) : ""}` +
+    h += `<div><span class="muted">[${i}]</span> <b>${esc(a.payload_type)}</b>${a.chain ? " · " + esc(a.chain) : ""}` +
          (a.signal === "strong" ? ` <span class="badge vuln">strong</span>` : "") +
+         (a.oob_canary ? ` <span class="badge oob-canary">OOB canary · ${esc(a.oob_kind)}</span>` : "") +
          (a.skipped ? ` <span class="badge safe">skipped</span>` : "") + `</div>`;
     if (a.payload) h += `<div class="copy" style="margin-top:3px; white-space:pre-wrap; word-break:break-all;">${esc(String(a.payload).slice(0, 300))}</div>`;
     if (a.reason) h += `<div class="muted">skip: ${esc(a.reason)}</div>`;
@@ -112,7 +121,7 @@ function detailHtml(f) {
       h += `<div class="copy" style="margin-top:3px; white-space:pre-wrap; word-break:break-all;">${esc(a.mutated.body_sample.slice(0, 300))}</div>`;
     for (const ind of (a.indicators || [])) h += `<div class="muted">• ${esc(ind)}</div>`;
     h += `</div>`;
-  }
+  });
   h += `</div>`;
   return h;
 }

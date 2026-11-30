@@ -122,6 +122,42 @@ _LOOKUP_OOB_TYPES = frozenset({
 })
 
 
+# Canaries that make the target connect out but are not deserialization gadgets (blind
+# SSRF via gopher://). Labelled in the report like the others; not used for escalation.
+_OTHER_OOB_TYPES = frozenset({"wrapper_ssrf_oob_canary"})
+
+
+def oob_kind(payload_type: str | None) -> str | None:
+    """What an attempt's payload does out-of-band, for the report: "exec" (runs a command
+    that calls back), "lookup" (only resolves/fetches the callback host), or None (in-band
+    payload, never calls out). Same type sets as the severity escalation below."""
+    if payload_type in _EXEC_OOB_TYPES:
+        return "exec"
+    if payload_type in _LOOKUP_OOB_TYPES or payload_type in _OTHER_OOB_TYPES:
+        return "lookup"
+    return None
+
+
+def oob_attempt_indices(attempts: list) -> list:
+    """Indices (0-based, as in the report's `attempts` list) of the attempts that were
+    actually sent AND carry an OOB canary — the only ones that can have caused a hit."""
+    return [i for i, a in enumerate(attempts or [])
+            if a.get("oob_canary") and not a.get("skipped")]
+
+
+def _oob_attribution(finding: dict) -> str | None:
+    idx = finding.get("oob_attempts") or []
+    attempts = finding.get("attempts") or []
+    label = lambda i: f"attempts[{i}] {attempts[i].get('payload_type')}" + (
+        f" ({attempts[i].get('chain')})" if attempts[i].get("chain") else "")
+    if len(idx) == 1:
+        return f"Callback came from {label(idx[0])} — the only OOB canary sent on this vector"
+    if idx:
+        return ("Callback came from one or more of the OOB canaries " + ", ".join(label(i) for i in idx)
+                + " — they share this vector's token, so the collector cannot tell which one fired")
+    return None
+
+
 def _escalate_on_oob(finding: dict) -> None:
     """Raise severity of an OOB-confirmed finding (never lowers). The collector only returns
     a hit COUNT per token and every canary of the vector shares that token, so the hit can be
@@ -201,6 +237,9 @@ def oob_confirm(findings: list, token_by_idx: dict, base_domain: str) -> dict:
                 f"lookup/request (suspected; verify manually — a callback does not by itself "
                 f"prove arbitrary code execution)"
             ] + list(f.get("indicators", []))
+            attribution = _oob_attribution(f)
+            if attribution:
+                f["indicators"].insert(1, attribution)
             _escalate_on_oob(f)
             print(f"    [oob] CONFIRMED strong: {f.get('location')}/{f.get('name')} "
                   f"{f.get('url')} ({hits} hit(s))")

@@ -1,5 +1,86 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+**[2026-11-30 — FIX NHÃN UI: "token hit ✓" gây hiểu sai khi vector có ≥2 canary. User duyệt "sửa theo hướng 1". CHỈ SỬA UI, KHÔNG ĐỔI LOGIC/REPORT JSON.]**
+- **Triệu chứng (user báo, report extension 13-30-38, Java :8081, token `90444115f6a1` fastjson)**:
+  - 3 attempt canary `[0][1][2]` đều hiện "OOB canary · lookup · token hit ✓" (tô đậm).
+  - Nhưng log collector chỉ có 1 lần lookup: `qtype=A` + `qtype=AAAA` = MỘT lần phân giải DNS (Java hỏi cả IPv4 lẫn IPv6).
+- **Nguyên nhân**: thiết kế của chính block "nhãn OOB attempt" bên dưới, ý (4): pill tô đậm + "token hit ✓" cho MỌI canary khi finding confirmed (`results.js` cũ: `f.oob_confirmed && !a.skipped ? " · token hit ✓"`). Giới hạn token chung chỉ nằm trong tooltip → nhìn như cả 3 đều cháy. Dòng attribution trong indicators vẫn đúng ("one or more … cannot tell which one fired").
+- **Suy luận attempt nào cháy (từ response, collector KHÔNG chứng minh được)**:
+  - [0] JdbcRowSetImpl → 400 `set property error, autoCommit` (setAutoCommit → connect → JNDI lookup → DNS hit; LDAP :389 không có → lỗi).
+  - [1] c3p0, [2] ibatis → 200 `pluginType: com.alibaba.fastjson.JSONObject` = class không có trên classpath, fastjson fallback JSONObject, không lookup. (Jackson cùng lab cũng báo c3p0 "no such class found".)
+- **Sửa** (`Extension/results.js`, `Extension/results.html`):
+  - Hàm mới `oobCanaryPill(f, a)`:
+    - đúng 1 canary trên vector + confirmed → giữ class `fired` + "· token hit ✓" (chắc chắn chính payload đó);
+    - ≥2 canary + confirmed → class `shared` (viền đứt, không tô đậm) + "· shared token hit";
+    - chưa confirmed / attempt skipped → nhãn trơn "OOB canary · <kind>".
+  - CSS mới `.pill.oob-canary.shared { border-style:dashed; }`.
+  - `popup.js` KHÔNG sửa: popup chưa từng gắn "hit" cho từng attempt, dòng tổng đã nói "callback from one of these (shared token)".
+- **Kiểm tra**:
+  - `node --check` OK.
+  - Harness scratchpad `pill_test.js` (rút hàm thật từ results.js) — 5 ca đúng: 3 canary confirmed → shared; 1 canary confirmed → fired ✓; chưa confirmed → trơn; skipped → trơn; report cũ không có `oob_attempts` → không ảnh hưởng (attempt cũ không có `oob_canary` nên pill không hiện).
+  - Suite Python 266 OK (skipped=1) — không đổi (thay đổi thuần JS). Không cần pair/eval: backend không đổi.
+  - ⚠️ Chưa xem trên trình duyệt thật: user cần reload extension ở chrome://extensions rồi mở lại report.
+- **Cách sửa triệt để (KHÔNG làm, đụng freeze)**: mỗi attempt 1 subdomain riêng (`a0.<token>.oob.test`) để collector chỉ đích danh — đổi cơ chế sinh payload 16 loại OOB.
+
+**[2026-11-30 — ✅ QUÉT LẠI TOÀN BỘ 12 LAB × 2 ĐỊNH DẠNG HAR (24 lượt) sau: Ruby Marshal chain + fix Q + qtype + nhãn OOB attempt. User: "tôi bật docker rồi, quét lại toàn bộ đi" / "giữ nguyên, chạy đủ đi". KHÔNG SỬA CODE TOOL.]**
+- **Cách chạy**:
+  - Script scratchpad `scan_all_1130.sh`, kết quả trong `all1130/`. Mỗi lượt: `docker restart` → chờ `login.html` 200 → `record_lab_har.py` (devtools | extension) → `main.py run` trong WSL.
+  - Collector bản mới (có qtype) do tôi bật.
+  - Lần chạy đầu hỏng vì lỗi SCRIPT (Java Spring Boot khởi động > 6s; `wsl` nuốt stdin = danh sách lab) → sửa (chờ 200, `< /dev/null`) rồi chạy lại.
+- **Kết quả (findings / strong / OOB confirmed)** — 2 định dạng HAR **giống hệt nhau ở mọi lab**:
+
+  | Lab | vuln | secure |
+  |---|---|---|
+  | Java 8081 / 8087 | 26 / 7 / **5** | 26 / 0 / 0 (như lần quét secure trước, toàn weak) |
+  | PHP 8082 / 8092 | 12 / 6 / **6** | 0 |
+  | Python 8083 / 8084 | 10 / 6 / **6** | 0 |
+  | Ruby 8085 / 8086 | 8 / 5 / **5** (trước 2) | 0 |
+  | Node 8088 / 8089 | 14 / 7 / **6** | 1 / 0 / 0 (proto-pollution weak, cố ý) |
+  | .NET 8090 / 8091 | 14 / 6 / 0 (target Linux, hạn chế đã biết) | 0 |
+
+  ⇒ **mọi lab secure: 0 strong, 0 OOB**. Không hồi quy ngôn ngữ nào; Ruby tăng 2 → 5 nhờ chain Marshal.
+- **qtype trên lab thật** (lần đầu thấy):
+  - PHP mỗi token `A:3, AAAA:3` (6 canary exec).
+  - Java `A:2, AAAA:2` (7 canary chung token), plugin/config `A:1, AAAA:1`.
+  - Python / Ruby Oj-YAML `A:1, AAAA:1`; Ruby Marshal `A:2, AAAA:2` (2 chain).
+  - **Node chỉ `A:1`** (node `http.get` / `dns.lookup` chỉ hỏi IPv4).
+  - ⇒ Xác nhận giải thích "mỗi lần tra tên = 1 A + 1 AAAA" cho Ruby / Python / PHP / Java; Node là ngoại lệ (chỉ A).
+- **Nhãn OOB attempt**: `oob_attempts` + dòng attribution xuất hiện đúng.
+  - 1 canary: Node `attempts[3] node_serialize_oob … the only OOB canary sent`, Python `attempts[3] pickle_oob`.
+  - Nhiều canary: Java `attempts[0..6]` (URLDNS + CC…), PHP `attempts[8..13]`, Ruby `attempts[3], attempts[4]` → "one or more of the OOB canaries".
+  - Severity: exec-only → Critical (PHP / Python / Node / Java có CC); Ruby / Java plugin-config (lookup) → High.
+- **Bug Q**: 0 attempt nào chứa `/mnt/d` trong 24 report.
+
+**[2026-11-30 — ✅ REPORT: mỗi attempt ghi rõ có gọi OOB không. User: "ở mỗi attempts, trong report, bạn ghi luôn attempts nào gọi OOB đi"; user chọn mức "Đánh dấu attempt OOB" (KHÔNG làm token riêng cho từng attempt).]**
+- **Giới hạn giữ nguyên, ghi rõ**: token cấp theo VECTOR ([serve.py] `set_vector_oob`), mọi canary của vector dùng chung token, collector chỉ trả số hit theo token ⇒ vector có ≥2 canary thì **không biết attempt nào cháy**. Report không khẳng định điều không biết.
+- **[Replay/oob_confirm.py]** (một nguồn phân loại, dùng chung tập loại với phần nâng severity):
+  - `oob_kind(type)` → `"exec"` / `"lookup"` / `None`.
+  - Thêm `_OTHER_OOB_TYPES = {"wrapper_ssrf_oob_canary"}` (SSRF gopher, chỉ gán nhãn, KHÔNG dùng cho escalation).
+  - `oob_attempt_indices(attempts)`: chỉ lấy attempt có canary VÀ đã gửi (bỏ skipped).
+  - `_oob_attribution(f)`: khi finding confirmed thì chèn indicator thứ 2:
+    - 1 canary → "Callback came from attempts[i] <type> (<chain>) — the only OOB canary sent on this vector";
+    - ≥2 canary → liệt kê tất cả + "they share this vector's token, so the collector cannot tell which one fired".
+- **[Server/serve.py]**:
+  - Mỗi attempt (kể cả skipped) thêm `oob_canary` (bool) + `oob_kind`.
+  - Mỗi finding thêm `oob_attempts` (index 0-based trong `attempts`; `[]` khi không có token hoặc mọi canary skipped).
+- **[Extension]** `results.js` / `popup.js` (+ CSS `results.html` / `popup.html`): nhãn "OOB canary · lookup|exec" cạnh payload_type của từng attempt, đồng bộ 2 nơi.
+  - **Bổ sung UI/UX (cùng ngày, user: "ở UI/UX report extension ấy")**: trang results.js **trước đây KHÔNG hiển thị indicator cấp finding** nên dòng attribution không thấy được trên UI. Đã thêm:
+    - (1) đánh số mỗi attempt `[i]` (khớp index trong `oob_attempts` và text "attempts[i]") ở cả results lẫn popup;
+    - (2) dưới dòng "OOB token": `oobSourcesHtml` liệt kê "OOB canaries sent: [3] … (lookup), [4] …" + kết luận "→ none of them called back" / "→ came from [i] (only canary sent)" / "→ one or more of these (shared token, unknown which)" / "none on this vector";
+    - (3) header "Attempts (N) · k OOB canaries";
+    - (4) nhãn canary đổi màu đậm + "· token hit ✓" khi finding confirmed; tooltip giải thích giới hạn token chung;
+    - (5) popup thêm dòng "OOB canaries: [..] — <kết luận>".
+  - Report cũ (không có `oob_attempts`) → không hiện dòng nguồn (tránh báo sai "none").
+  - Kiểm: `node --check` 2 file; chạy hàm render bằng node với dữ liệu giả đủ 4 trường hợp. **Chưa xem trên trình duyệt** (browser không kết nối); user cần **reload extension** ở chrome://extensions.
+- **Test** (+6 trong [TestCase/test_oob_severity.py]):
+  - quét `payloadMutation.py` tìm MỌI loại payload OOB (16 loại) → đều có `oob_kind` (chặn drift khi thêm canary mới);
+  - index bỏ in-band / skipped;
+  - attribution 1 canary vs nhiều canary vs không có;
+  - `run_pipeline` thật (mock replay) gắn nhãn đúng + `oob_attempts=[1]`.
+  - Suite **266 OK (skipped=1)**; pair IDENTICAL với `pairs_Q_after.json` (pair_dump không chứa attempts); eval TP=34 FP=9 FN=0.
+- **Live**: chạy `run` trong WSL trên HAR Ruby → nhãn attempt đúng (ruby_marshal → None; ruby_marshal_oob / oj_detection_oob / yaml_detection_oob → lookup).
+  - ⚠️ Lúc chạy Docker và collector đã TẮT (mọi attempt skipped, `collector_unreachable`) ⇒ `oob_attempts=[]` và dòng attribution **chưa được thấy trên lab thật**, mới kiểm bằng unit test. Cần quét lại khi bật Docker + collector.
+
 **[2026-11-29 — 📋 Output EXTENSION của user trên Ruby vuln :8085 (`ethicalquoc-report-2026-11-29T03-23-08.json`) sau khi thêm chain Marshal; so với các lần quét Ruby trước. 🐞 Q phát hiện — CHƯA SỬA, chờ user.]**
 - **So sánh**:
 

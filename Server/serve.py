@@ -17,7 +17,7 @@ from Scanner.har_loader import HarLoader
 from Analyze.postfiltered import VectorFiltering
 from Analyze.cleanfilter import cleanfilter
 from Replay.replay_request import ReplayRequest
-from Replay.oob_confirm import oob_confirm, set_vector_oob
+from Replay.oob_confirm import oob_attempt_indices, oob_confirm, oob_kind, set_vector_oob
 from main import _analyze_one, _apply_replay_confirmation, _escalate_severity
 from tool_config import set_oob_override, get_oob_domain
 
@@ -84,6 +84,8 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                         "payload_type": mutation.get("type"),
                         "chain": mutation.get("chain"),
                         "payload": mutation.get("payload_raw") or mutation.get("payload"),
+                        "oob_canary": oob_kind(mutation.get("type")) is not None,
+                        "oob_kind": oob_kind(mutation.get("type")),
                         "skipped": True,
                         "reason": result.get("reason"),
                         "signal": "skipped",
@@ -97,6 +99,10 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                     "payload_type": mutation.get("type"),
                     "chain": mutation.get("chain"),
                     "payload": mutation.get("payload_raw") or mutation.get("payload"),
+                    # does this payload call out-of-band (and how)? the per-vector token is
+                    # shared, so a hit is attributed to this set, not to one attempt
+                    "oob_canary": oob_kind(mutation.get("type")) is not None,
+                    "oob_kind": oob_kind(mutation.get("type")),
                     "signal": sig,
                     "indicators": result.get("indicators", []),
                     "baseline": {"status": base.get("status"), "length": base.get("length"),
@@ -128,6 +134,9 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
             "name": entry["vector"].get("name"),
             "occurrences": entry["vector"].get("occurrences", 1),
             "oob_token": oob_token,
+            # indices of the attempts that carried an OOB canary (the only ones that can
+            # explain a hit on oob_token)
+            "oob_attempts": oob_attempt_indices(attempts) if oob_token else [],
             "type": fp.get("type"),
             "subtype": fp.get("subtype"),
             "confidence": fp.get("confidence"),

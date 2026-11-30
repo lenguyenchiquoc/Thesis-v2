@@ -191,7 +191,7 @@ class TestYamlMutationRespectsJavaVsPython(unittest.TestCase):
         finally:
             tool_config.set_oob_override(None)
         rce = [r for r in results if r.get("type") == "yaml_rce"]
-        self.assertEqual(len(rce), 3)
+        self.assertEqual(len(rce), len(PayloadMutation.TEST_COMMANDS))
         for payload in decoded_payloads(rce):
             self.assertIn("!!python/object/apply:os.system", payload)
         oob = [r for r in results if r.get("type") == "yaml_oob"]
@@ -313,7 +313,7 @@ class TestJsonpickleMutations(unittest.TestCase):
     def test_jsonpickle_exec_emits_json_py_reduce(self):
         with patch("Analyze.payloadMutation.get_oob_domain", return_value=""):
             results = mutate('{"py/object":"x"}', "jsonpickle_exec", "jsonpickle Object Injection RCE")
-        self.assertEqual([r["type"] for r in results], ["jsonpickle_rce"] * 3)
+        self.assertEqual([r["type"] for r in results], ["jsonpickle_rce"] * len(PayloadMutation.TEST_COMMANDS))
         for payload in decoded_payloads(results):
             self.assertIn('"py/reduce"', payload)
             self.assertIn("os.system", payload)
@@ -347,7 +347,7 @@ class TestNodeBlindOobVariant(unittest.TestCase):
         finally:
             tool_config.set_oob_override(None)
         rce = [r for r in results if r.get("type") == "node_serialize_rce"]
-        self.assertEqual(len(rce), 3, "van phai giu 3 bien the lenh local (id/whoami/hostname)")
+        self.assertEqual(len(rce), len(PayloadMutation.TEST_COMMANDS), "1 bien the lenh local moi TEST_COMMANDS")
         oob = [r for r in results if r.get("type") == "node_serialize_oob"]
         self.assertEqual(len(oob), 1)
         raw = decoded_payloads(oob)[0]
@@ -359,7 +359,7 @@ class TestNodeBlindOobVariant(unittest.TestCase):
         with patch("Analyze.payloadMutation.get_oob_domain", return_value=""):
             results = mutate('{"x":"_$$ND_FUNC$$_function(){return 1;}"}', "node_serialize", "node-serialize RCE")
         self.assertFalse(any(r.get("type") == "node_serialize_oob" for r in results))
-        self.assertEqual(len([r for r in results if r.get("type") == "node_serialize_rce"]), 3)
+        self.assertEqual(len([r for r in results if r.get("type") == "node_serialize_rce"]), len(PayloadMutation.TEST_COMMANDS))
 
     def test_bare_marker_candidate_emits_bare_marker_payloads(self):
         # Real-scan case: scanner narrows the body to the sink field's VALUE, a BARE marker
@@ -555,6 +555,90 @@ class TestPhpMutationKeepsBytesExact(unittest.TestCase):
     def test_php_bytes_falls_back_to_utf8_for_real_text(self):
         self.assertEqual(PayloadMutation._php_bytes('s:6:"ẻ";'), 's:6:"ẻ";'.encode("utf-8"))
         self.assertEqual(PayloadMutation._php_bytes("Jos\xc3\xa9"), b"Jos\xc3\xa9")
+
+
+class TestPhpggcCache(unittest.TestCase):
+    """2026-11-30: _run_phpggc memoizes across PayloadMutation instances (one per vector). phpggc is
+    faked: Symfony/RCE1 is rejected (rc=1, like the real 'Invalid arguments for type "RCE: Command"'),
+    other chains return a deterministic payload of their arguments."""
+
+    def setUp(self):
+        PayloadMutation.clear_phpggc_cache()
+        self.calls = []
+
+    def tearDown(self):
+        PayloadMutation.clear_phpggc_cache()
+
+    def fake_run(self, cmd, **kw):
+        import subprocess
+        chain, ptype, command = cmd[2], cmd[3], cmd[4]
+        self.calls.append((chain, ptype, command))
+        if chain == "Symfony/RCE1":
+            return subprocess.CompletedProcess(cmd, 1, stdout=b"Name : Symfony/RCE1\nERROR: Invalid arguments", stderr=b"")
+        out = base64.b64encode(f"{chain}|{ptype}|{command}".encode())
+        return subprocess.CompletedProcess(cmd, 0, stdout=out + b"\n", stderr=b"")
+
+    def scan(self, token, url, location, name="ref_tag"):
+        vec = {"value": 'O:3:"Tag":1:{s:4:"name";s:7:"organic";}', "location": location,
+               "name": name, "url": url, "method": "GET"}
+        with patch("Analyze.payloadMutation.subprocess.run", side_effect=self.fake_run), \
+             patch("Analyze.payloadMutation.os.path.exists", return_value=True), \
+             patch("Analyze.payloadMutation.get_oob_domain", return_value=f"{token}.oob.test"):
+            return PayloadMutation({"suggested_probe": "gadget_chain", "exploit_type": "x"}, vec).mutate()
+
+    def test_second_vector_reuses_inband_and_skips_rejected_chain(self):
+        self.scan("aaaaaaaaaaaa", "http://t/api/cart", "cookie")
+        self.assertEqual(len(self.calls), 18, "1st vector: 12 in-band (4 Symfony rejected) + 6 OOB (Symfony OOB skipped)")
+        self.calls.clear()
+        self.scan("bbbbbbbbbbbb", "http://t/api/profile", "cookie")
+        self.assertEqual(len(self.calls), 6, "2nd vector: only the token-specific OOB payloads are generated")
+        self.assertTrue(all("bbbbbbbbbbbb" in c for _, _, c in self.calls))
+        self.assertFalse(any(ch == "Symfony/RCE1" for ch, _, _ in self.calls))
+
+    def test_cached_output_identical_to_uncached(self):
+        self.scan("aaaaaaaaaaaa", "http://t/a", "cookie")
+        cached = self.scan("bbbbbbbbbbbb", "http://t/b", "cookie")
+        PayloadMutation.clear_phpggc_cache()
+        fresh = self.scan("bbbbbbbbbbbb", "http://t/b", "cookie")
+        self.assertEqual(cached, fresh)
+
+    def test_cache_holds_only_payload_string_not_vector_fields(self):
+        a = self.scan("aaaaaaaaaaaa", "http://t/api/cart", "cookie", "ref_tag")
+        b = self.scan("bbbbbbbbbbbb", "http://t/api/login", "form_body", "tag")
+        pa = {(m["chain"], m["payload"]) for m in a if m["type"] == "php_object"}
+        pb = {(m["chain"], m["payload"]) for m in b if m["type"] == "php_object"}
+        self.assertEqual(pa, pb, "same gadget strings reused")
+        for m in b:
+            self.assertEqual((m["url"], m["location"], m["name"]), ("http://t/api/login", "form_body", "tag"))
+
+    def test_timeout_and_missing_php_are_not_cached(self):
+        import subprocess
+        pm = PayloadMutation({"suggested_probe": "gadget_chain"}, {"value": "x"})
+        for exc in (subprocess.TimeoutExpired(["php"], 15), FileNotFoundError("php")):
+            PayloadMutation.clear_phpggc_cache()
+            with patch("Analyze.payloadMutation.subprocess.run", side_effect=exc) as run:
+                self.assertIsNone(pm._run_phpggc("Monolog/RCE1", "system", "whoami"))
+                self.assertIsNone(pm._run_phpggc("Monolog/RCE1", "system", "whoami"))
+                self.assertEqual(run.call_count, 2, f"{type(exc).__name__} must be retried, not cached")
+            self.assertEqual(PayloadMutation._PHPGGC_REJECTED, set())
+
+
+class TestSingleLocalTestCommand(unittest.TestCase):
+    """2026-11-30: one local test command (whoami) for every language — the oracle never reads
+    command output, so id/hostname only tripled requests; `id` doesn't exist on Windows."""
+
+    def test_only_whoami(self):
+        self.assertEqual(PayloadMutation.TEST_COMMANDS, ["whoami"])
+        self.assertIs(PayloadMutation.PHP_TEST_COMMANDS, PayloadMutation.TEST_COMMANDS)
+
+    def test_no_id_or_hostname_in_local_rce_payloads(self):
+        with patch("Analyze.payloadMutation.get_oob_domain", return_value=""):
+            for probe, etype, want in (("node_serialize", "node-serialize RCE", "node_serialize_rce"),
+                                       ("jsonpickle_exec", "jsonpickle", "jsonpickle_rce")):
+                cmds = [r.get("command") for r in mutate('{"x":"_$$ND_FUNC$$_function(){return 1;}"}'
+                                                         if probe == "node_serialize" else '{"py/object":"x"}',
+                                                         probe, etype) if r.get("type") == want]
+                self.assertEqual(cmds, ["whoami"], probe)
 
 
 class TestDotnetJsonnetOobOnlyForJsonNetSinks(unittest.TestCase):

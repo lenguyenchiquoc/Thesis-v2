@@ -1,5 +1,56 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+**[2026-11-30 — CẮT `TEST_COMMANDS` id/whoami/hostname → CHỈ `whoami` CHO MỌI NGÔN NGỮ. User: "ok cắt TEST_COMMANDS còn whoami đi". Mở rộng quyết định cũ chỉ cắt PHP (dòng ~1480 "KHÔNG đụng TEST_COMMANDS dùng chung" — nay user duyệt đụng).]**
+- **Lý do**:
+  - Oracle KHÔNG đọc output lệnh: chỉ diff status/length/content baseline-mutated-control + marker exception gadget (`main.py:20 _RCE_MARKERS`), không có `uid=`/username/hostname ⇒ 3 lệnh cho cùng 1 tín hiệu, tốn 3× request.
+  - Ca duy nhất các lệnh khác nhau thật: target **Windows** — `id` KHÔNG tồn tại, `whoami`/`hostname` có ⇒ giữ `whoami` (có trên Linux/macOS/Windows). Distroless/sandbox chặn exec ⇒ cả 3 cùng hỏng, thêm lệnh vô ích (chỉ canary OOB không-shell giúp được). WAF lọc từ khoá: payload nằm trong base64/serialize, CRS nếu chặn thì chặn cả 3.
+- **Sửa**:
+  - `Analyze/payloadMutation.py:35` `TEST_COMMANDS = ["whoami"]` (+ comment lý do) — nguồn duy nhất cho Java ysoserial, phar, pickle, jsonpickle, YAML, Node, Ruby, Oj, .NET, wrapper.
+  - `PHP_TEST_COMMANDS = TEST_COMMANDS` (alias, đồng bộ; trước là list riêng `["whoami"]`).
+  - Test: 4 assert đếm cứng 3 biến thể (`test_payload_mutation.py` :194, :316, :350, :362) → `len(PayloadMutation.TEST_COMMANDS)`; thêm `TestSingleLocalTestCommand` (2 test: list == `["whoami"]`, PHP alias; payload local Node/jsonpickle chỉ có lệnh `whoami`).
+- **Kiểm tra**:
+  - Suite Windows **272 OK** (skipped=1); WSL **272 OK** (skipped=2).
+  - Pair regression `pairs_WHO_after.json` == `pairs_CACHE_after.json` (0 khác biệt — pair_dump chạy Windows không java/php nên không chạm payload lệnh). Eval TOOL TP=34 FP=9 F1=0.883, type 7/7 (không đổi).
+  - **Quét lại 12 lab** (devtools; script scratchpad `scan_who.sh`, kết quả `allWHO/`) so với `all1130/` chiều nay — so TỪNG finding theo (url, location, name, evidence, oob_confirmed, severity): **12/12 lab GIỐNG HỆT**.
+
+    | Lab (vuln / secure) | findings / strong / OOB | attempts trước → sau |
+    |---|---|---|
+    | Java 8081 / 8087 | 26/7/5 · 26/0/0 (không đổi) | 279 → 279 (Java dùng URLDNS + nslookup/curl, không dùng TEST_COMMANDS) |
+    | PHP 8082 / 8092 | 12/6/6 · 0 | 176 → 176 (PHP đã whoami từ trước) |
+    | Python 8083 / 8084 | 10/6/6 · 0 | **40 → 20** |
+    | Ruby 8085 / 8086 | 8/5/5 · 0 | **38 → 22** |
+    | Node 8088 / 8089 | 14/7/6 · 1 weak | **53 → 27** |
+    | .NET 8090 / 8091 | 14/6/0 · 0 | **163 → 129** |
+  - Tổng request gửi: 1029 → 933 (−96); riêng các ngôn ngữ bị ảnh hưởng giảm 21–50%, KHÔNG mất finding/strong/OOB nào (kể cả Node js-yaml từng phản chiếu `uid=0(root)` — `whoami` vẫn tạo khác biệt đủ strong).
+- ⚠️ `serve` (WSL pid 422) vẫn chạy code cũ → restart để có cả cache phpggc lẫn thay đổi này.
+
+**[2026-11-30 — FIX HIỆU NĂNG: CACHE phpggc (thực hiện mục "HOÃN" dòng ~1460). User: "php chạy tận 800s chưa xong" → duyệt "làm cache phpggc trước". PAYLOAD/REQUEST KHÔNG ĐỔI.]**
+- **Nguyên nhân chậm (đo thật)**:
+  - `serve` chạy trong WSL đọc tool từ `/mnt/d` (ổ Windows qua 9P): 1 lần gọi phpggc **1.2–1.8s**; cùng lệnh trên ổ WSL (`/tmp`) **0.06s** (~27×).
+  - Mỗi vector PHP gọi **21 lần**: `_php_mutation` 3 chain × 4 `PHP_TYPE` × `whoami` = 12; `_mutate_php_oob` 3 chain × 3 hàm = 9 → ~30–36s/vector.
+  - 12 payload `whoami` GIỐNG HỆT ở mọi vector (report 13-30-38: chuỗi Monolog ở /api/cart, /api/profile, /login.html trùng byte).
+  - `Symfony/RCE1` luôn fail: phpggc type "RCE: Command" chỉ nhận `<command>`, tool truyền `<chain> <function> <command>` → `ERROR: Invalid arguments`, **rc=1** (tool đã loại đúng, không lấy nhầm text lỗi làm payload) — nhưng mỗi vector vẫn thử 7 lần.
+- **Sửa** (`Analyze/payloadMutation.py`, `_run_phpggc`):
+  - 2 bảng nhớ **cấp class** (1 `PayloadMutation` / vector ⇒ cache theo instance vô dụng):
+    - `_PHPGGC_OK[(chain, function, command)] = base64` — chỉ lưu CHUỖI phpggc trả về, KHÔNG lưu dict của `_make_payload` (dict đó mang url/location/name của vector cụ thể, vẫn tạo riêng cho từng vector; replayer vẫn ghép vào từng request riêng).
+    - `_PHPGGC_REJECTED = {(chain, function)}` — khoá KHÔNG kèm command, vì phpggc từ chối do sai số tham số, không do nội dung lệnh (đã thử: Symfony + `whoami` và + `curl …` cùng rc=1) ⇒ Symfony OOB không bị thử lại theo từng token.
+  - Timeout / thiếu `php` (OSError) **không cache** (có thể nhất thời).
+  - `clear_phpggc_cache()` (classmethod) cho test.
+  - Cache sống trong RAM: 1 lượt CLI, hoặc suốt đời tiến trình `serve` (thay thư mục phpggc → restart serve). KHÔNG cache response/kết quả/OOB hit — target đã vá vẫn ra kết quả mới (token OOB mới mỗi vector mỗi lượt, `oob_confirm.py:38`).
+- **Kiểm tra**:
+  - Test mới `TestPhpggcCache` (4 test, phpggc giả lập): vector 1 = 18 lần gọi (12 in-band + 6 OOB, Symfony OOB bỏ qua), vector 2 = **6** (chỉ OOB theo token); output có cache == output không cache; 2 vector khác url/location dùng chung chuỗi nhưng mỗi mutation mang đúng url/location/name của mình; timeout + FileNotFoundError không bị cache.
+  - Suite Windows **270 OK** (skipped=1); WSL (php/phpggc thật) **270 OK** (skipped=2, Node như cũ).
+  - Pair regression `pairs_CACHE_after.json` == `pairs_OA_after.json` (**IDENTICAL**). Eval TOOL TP=34 FP=9 FN=0 F1=0.883, type 7/7 (không đổi).
+  - Đo thật trên HAR lab PHP :8082 (`all1130/php_8082_devtools.har`, 12 vector PHP), chỉ bước sinh payload, có token OOB từng vector, KHÔNG gửi request (scratchpad `ggc_timing.py`):
+
+    | | lần gọi phpggc | thời gian | vân tay 176 mutation |
+    |---|---|---|---|
+    | không cache | 252 | 402.9s | `a9811f5e5765dd0b` |
+    | có cache | **84** | **100.3s** | `a9811f5e5765dd0b` (giống hệt) |
+  - Lab Java :8081 cũng hưởng lợi (13 vector PHP `ref_tag` trong report 13-30-38).
+- ⚠️ `serve` đang chạy (WSL pid 422) vẫn là code CŨ trong bộ nhớ → user phải restart `serve` mới có tác dụng.
+- Còn lại: cắt `TEST_COMMANDS` → ĐÃ LÀM (block ngay trên); cache `_run_ysoserial` vẫn hoãn.
+
 **[2026-11-30 — FIX NHÃN UI: "token hit ✓" gây hiểu sai khi vector có ≥2 canary. User duyệt "sửa theo hướng 1". CHỈ SỬA UI, KHÔNG ĐỔI LOGIC/REPORT JSON.]**
 - **Triệu chứng (user báo, report extension 13-30-38, Java :8081, token `90444115f6a1` fastjson)**:
   - 3 attempt canary `[0][1][2]` đều hiện "OOB canary · lookup · token hit ✓" (tô đậm).
@@ -1439,7 +1490,7 @@
   `/scan` `body.replay`→serve.py `do_replay`. Lưu ý: **toggle chỉ tắt bước GỬI, KHÔNG tắt bước generate** (serve.py:57
   `_analyze_one` luôn sinh mutation; :65 `if replayer` mới gác gửi) → detect-only vẫn spawn phpggc → **cache vẫn giúp cả
   detect-only**.
-- **(HOÃN — FUTURE WORK) Cache (memoization) phpggc/ysoserial**: `_run_phpggc(chain,type,cmd)` / `_run_ysoserial(chain,cmd)`
+- **(phpggc: ĐÃ LÀM 2026-11-30 — xem block đầu file; ysoserial: VẪN HOÃN) Cache (memoization) phpggc/ysoserial**: `_run_phpggc(chain,type,cmd)` / `_run_ysoserial(chain,cmd)`
   là **hàm thuần** (KHÔNG phụ thuộc cookie/url), nên 1000 vector đang spawn 1000 lần sinh CÙNG payload. Thêm dict cache
   key `(chain,type,cmd)` → sinh 1 lần, tái dùng. Cắt **spawn process** (tốc độ), kể cả detect-only; không đổi payload,
   không đổi số request mạng. (Khác tầng với 2 ý dưới.)

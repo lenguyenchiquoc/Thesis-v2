@@ -322,6 +322,45 @@ class TestYsoserialProbeGetsOobCanaries(unittest.TestCase):
         self.assertEqual(len(out), 9, "URLDNS + 4 fallback chains x (nslookup, curl)")
 
 
+class TestPhpFrameworkKeywordAddsChainsNotReplaces(unittest.TestCase):
+    """2026-12-01: Stage 6 matches PHP framework names as substrings ("zendesk" -> zend) and
+    __resolve_php_chain used to RETURN only that framework's chains, dropping the default
+    Monolog/Laravel/Symfony set for both in-band and OOB. Now: framework chains first, then the
+    defaults (deduplicated) — a false keyword only adds payloads, never removes them."""
+
+    DEFAULTS = ["Monolog/RCE1", "Laravel/RCE1", "Symfony/RCE1"]
+    VEC = {"value": "x", "location": "cookie", "name": "s", "url": "u", "method": "GET"}
+
+    def _chains(self, exploit_type):
+        pm = PayloadMutation({"suggested_probe": "gadget_chain", "exploit_type": exploit_type}, self.VEC)
+        return pm._PayloadMutation__resolve_php_chain()
+
+    def test_zendesk_false_match_keeps_default_chains(self):
+        chains = self._chains("Gadget Chain — zend")
+        self.assertEqual(chains[:6], PayloadMutation.PHP_GADGET_CHAINS_MAP["zend"])
+        self.assertEqual(chains[6:], self.DEFAULTS)
+
+    def test_monolog_first_and_no_duplicate(self):
+        chains = self._chains("Gadget Chain — monolog")
+        self.assertEqual(chains[0], "Monolog/FW1")
+        self.assertEqual(chains.count("Monolog/RCE1"), 1)
+        for c in self.DEFAULTS:
+            self.assertIn(c, chains)
+
+    def test_unknown_gadget_still_only_defaults(self):
+        self.assertEqual(self._chains("PHP Object Injection — Unknown Gadget"), self.DEFAULTS)
+
+    def test_oob_canaries_also_keep_defaults(self):
+        pm = PayloadMutation({"suggested_probe": "gadget_chain", "exploit_type": "Gadget Chain — slim"}, self.VEC)
+        seen = []
+        with patch("Analyze.payloadMutation.get_oob_domain", return_value="tok.oob.test"), \
+             patch("Analyze.payloadMutation.os.path.exists", return_value=True), \
+             patch.object(PayloadMutation, "_phpggc_functions", lambda self, ch, fns: ("system",)), \
+             patch.object(PayloadMutation, "_run_phpggc", lambda self, ch, t, cmd: seen.append(ch) or "x"):
+            pm._mutate_php_oob()
+        self.assertEqual(seen, ["Slim/RCE1"] + self.DEFAULTS)
+
+
 class TestPhpTypeJuggling(unittest.TestCase):
     """PortSwigger 'Modifying serialized data types': winning payload needs a STRING
     field (access_token) turned into integer 0 (PHP loose-compare bypass) together with

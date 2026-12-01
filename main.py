@@ -17,7 +17,11 @@ from Analyze.payloadMutation import PayloadMutation
 VERSION = "2025.1.0.0"
 
 _SEVERITY_RANK = {"Low": 0, "Medium": 1, "High": 2, "Critical": 3}
-_RCE_MARKERS = ("functorexception", "invokertransformer", "java.lang.runtime", "runtime' threw")
+# "java.lang.runtime" alone was removed (2026-12-01): it is a substring of java.lang.RuntimeException,
+# the commonest exception in any Java error page -> false Critical. Kept the two exact forms instead:
+# "...on 'class java.lang.Runtime' threw..." (InvokerTransformer message) and the Runtime.exec frame.
+_RCE_MARKERS = ("functorexception", "invokertransformer", "java.lang.runtime'",
+                "java.lang.runtime.exec", "runtime' threw")
 _DESER_MARKERS = ("objectinputstream", "invalidclassexception", "streamcorruptedexception")
 
 

@@ -113,6 +113,7 @@ class MutationPayloadExtra(TypedDict, total=False):
     request_context: RequestContext
     transform_chain: list[dict] | None
     slot_value: str | None
+    function: str  # sink function the command runs through (PHP phpggc: system/exec/passthru/unlink)
 
 
 class MutationPayload(MutationPayloadCore, MutationPayloadExtra):

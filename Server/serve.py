@@ -83,6 +83,8 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                     attempts.append({
                         "payload_type": mutation.get("type"),
                         "chain": mutation.get("chain"),
+                        "command": mutation.get("command"),
+                        "function": mutation.get("function"),
                         "payload": mutation.get("payload_raw") or mutation.get("payload"),
                         "oob_canary": oob_kind(mutation.get("type")) is not None,
                         "oob_kind": oob_kind(mutation.get("type")),
@@ -98,6 +100,8 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                 attempts.append({
                     "payload_type": mutation.get("type"),
                     "chain": mutation.get("chain"),
+                    "command": mutation.get("command"),   # what the sink runs/looks up (header label)
+                    "function": mutation.get("function"),  # PHP sink function (system/exec/...)
                     "payload": mutation.get("payload_raw") or mutation.get("payload"),
                     # does this payload call out-of-band (and how)? the per-vector token is
                     # shared, so a hit is attributed to this set, not to one attempt

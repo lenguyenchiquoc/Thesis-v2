@@ -88,6 +88,20 @@ function oobCanaryTitle(f, a) {
                : "The callback received on this vector's token came from this payload (only canary sent)";
 }
 
+// What the attempt's sink actually runs, for the attempt header — the chain name alone hides it
+// (Monolog/RCE1 with `whoami` vs with `curl <oob>` looked identical). PHP phpggc also records
+// the sink function: system("whoami"). URL-only canaries (URLDNS, pickle/node fetch) show
+// "fetch <url>". Mutations without a command (modify_string, fastjson/Jackson JNDI) show nothing.
+function attemptCmdLabel(a) {
+  const cmd = a.command == null ? "" : String(a.command);
+  if (!cmd) return "";
+  let text = a.function ? `${a.function}("${cmd}")` : /^[a-z]+:\/\//i.test(cmd) ? `fetch ${cmd}` : `$ ${cmd}`;
+  const full = text;
+  if (text.length > 70) text = text.slice(0, 67) + "…";
+  // esc() leaves quotes alone; the label contains them (system("whoami")) and sits in title="…"
+  return ` <code class="cmd" title="${esc(full).replace(/"/g, "&quot;")}">${esc(text)}</code>`;
+}
+
 // Per-attempt canary pill. "token hit ✓" + dark style ONLY when this is the vector's sole
 // canary (then the hit is provably this payload). With 2+ canaries sharing the token the
 // pill stays neutral ("shared token hit") — the collector cannot tell which one fired.
@@ -156,6 +170,7 @@ function render(data) {
         h += `<details class="attempt"><summary>` +
              `<span class="kv" style="display:inline">[${i}]</span> ` +
              `<span class="pill ptype">${esc(a.payload_type)}</span>${a.chain ? ` <span class="kv" style="display:inline">· ${esc(a.chain)}</span>` : ""}` +
+             attemptCmdLabel(a) +
              sigBadge(a.signal) +
              (a.oob_canary ? oobCanaryPill(f, a) : "") +
              (a.signal === "skipped" || a.skipped ? ` <span class="badge safe">skipped</span>` : "") + codes +

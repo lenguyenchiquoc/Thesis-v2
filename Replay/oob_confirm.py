@@ -119,6 +119,7 @@ _EXEC_OOB_TYPES = frozenset({
 _LOOKUP_OOB_TYPES = frozenset({
     "java_urldns", "fastjson_oob", "jackson_oob",
     "oj_detection_oob", "yaml_detection_oob", "ruby_marshal_oob",
+    "dotnet_lookup_oob",   # ysonet ObjRef / WbemClassObjectUnmarshal (2026-12-01)
 })
 
 

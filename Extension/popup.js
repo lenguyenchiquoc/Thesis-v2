@@ -88,6 +88,16 @@ function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 }
 
+// Same label as results.js attemptCmdLabel (keep the two in sync): what the sink runs.
+function attemptCmdLabel(a) {
+  const cmd = a.command == null ? "" : String(a.command);
+  if (!cmd) return "";
+  let text = a.function ? `${a.function}("${cmd}")` : /^[a-z]+:\/\//i.test(cmd) ? `fetch ${cmd}` : `$ ${cmd}`;
+  const full = text;
+  if (text.length > 60) text = text.slice(0, 57) + "…";
+  return ` <span class="copy" title="${esc(full).replace(/"/g, "&quot;")}">${esc(text)}</span>`;
+}
+
 function evBadge(ev) {
   if (ev === "dynamic-strong") return `<span class="badge vuln">dynamic: strong</span>`;
   if (ev === "dynamic-weak") return `<span class="badge safe">dynamic: weak</span>`;
@@ -110,7 +120,7 @@ function detailHtml(f) {
   }
   (f.attempts || []).forEach((a, i) => {
     h += `<div style="margin-top:6px; padding:6px; background:#fff; border:1px solid #eef0f3; border-radius:6px;">`;
-    h += `<div><span class="muted">[${i}]</span> <b>${esc(a.payload_type)}</b>${a.chain ? " · " + esc(a.chain) : ""}` +
+    h += `<div><span class="muted">[${i}]</span> <b>${esc(a.payload_type)}</b>${a.chain ? " · " + esc(a.chain) : ""}` + attemptCmdLabel(a) +
          (a.signal === "strong" ? ` <span class="badge vuln">strong</span>` : "") +
          (a.oob_canary ? ` <span class="badge oob-canary">OOB canary · ${esc(a.oob_kind)}</span>` : "") +
          (a.skipped ? ` <span class="badge safe">skipped</span>` : "") + `</div>`;

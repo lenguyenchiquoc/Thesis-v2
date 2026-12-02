@@ -92,7 +92,10 @@ function esc(s) {
 function attemptCmdLabel(a) {
   const cmd = a.command == null ? "" : String(a.command);
   if (!cmd) return "";
-  let text = a.function ? `${a.function}("${cmd}")` : /^[a-z]+:\/\//i.test(cmd) ? `fetch ${cmd}` : `$ ${cmd}`;
+  // 2026-12-02: a lookup canary with a bare host (.NET Wbem) only resolves/connects to it —
+  // "$ host" read like a shell command, so it is labelled "lookup host".
+  let text = a.function ? `${a.function}("${cmd}")` : /^[a-z]+:\/\//i.test(cmd) ? `fetch ${cmd}`
+           : a.oob_kind === "lookup" ? `lookup ${cmd}` : `$ ${cmd}`;
   const full = text;
   if (text.length > 60) text = text.slice(0, 57) + "…";
   return ` <span class="copy" title="${esc(full).replace(/"/g, "&quot;")}">${esc(text)}</span>`;

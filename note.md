@@ -1,5 +1,10 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+**[2026-12-02 (tiếp 2) — FIX HIỂN THỊ: nhãn lệnh của canary lookup host trần. User: "ok sửa đi".]**
+- **Gốc**: attempt `dotnet_lookup_oob` Json.Net/WbemClassObjectUnmarshal có `command = "<token>.oob.test"` (host trần, không `scheme://`) → `attemptCmdLabel` rơi vào nhánh cuối `` `$ ${cmd}` `` → extension hiện `$ f7bf335ad44d.oob.test`, trông như lệnh shell, trong khi gadget chỉ phân giải/kết nối DCOM tới host (note 2026-12-01, dòng Wbem).
+- **Sửa** (chỉ hiển thị, không đụng Python/phát hiện/severity): [Extension/results.js](Extension/results.js#L95) + [Extension/popup.js](Extension/popup.js#L92) (giữ đồng bộ) thêm nhánh `a.oob_kind === "lookup" ? `lookup ${cmd}``, đặt SAU nhánh URL. Kết quả: Wbem → `lookup <host>`; ObjRef `tcp://…` vẫn `fetch tcp://…`; exec `nslookup …` vẫn `$ nslookup …`; PHP vẫn `system("…")`.
+- **Test**: `node --check` 2 file OK; chạy thử hàm với 5 mẫu đúng như trên. Suite Windows 305 OK (skip 1), WSL 305 OK (skip 2); eval không đổi TP=34 FP=9 F1=0.883, type 7/7; pair regression giống hệt `pairs_YJ_after.json` (41 finding) → baseline mới `pairs_LK_after.json`.
+
 **[2026-12-02 (tiếp) — FIX NHÃN: `yaml_rce_java` (SnakeYAML) vào `_LOOKUP_OOB_TYPES`. User: "ok sửa đi".]**
 - **Gốc**: payload SnakeYAML ([payloadMutation.py `_mutate_yaml_java`](Analyze/payloadMutation.py#L1097)) nhúng `!!java.net.URL ["http://<token>.<oob>/"]` → là canary OOB thật, nhưng type `yaml_rce_java` không thuộc `_EXEC_OOB_TYPES`/`_LOOKUP_OOB_TYPES` ([oob_confirm.py](Replay/oob_confirm.py#L112)) → `oob_kind=None`, `oob_canary=false`, `oob_attempts=[]` → hit (nếu có) không có dòng attribution. Lọt vì test phân loại chỉ quét tên chứa `oob/urldns/escalation/canary`.
 - **Sửa**: thêm vào `_LOOKUP_OOB_TYPES` (chỉ fetch URL; RCE thật cần host JAR độc — cố ý không làm, note ~3733) → hit nâng **High**, không Critical (severity thực tế KHÔNG đổi: nhánh `else` của `_escalate_on_oob` vốn đã cho High). Poll/confirm không đổi. Không lab nào có SnakeYAML → report lab không đổi.

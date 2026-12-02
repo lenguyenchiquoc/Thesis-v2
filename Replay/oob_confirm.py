@@ -116,10 +116,13 @@ _EXEC_OOB_TYPES = frozenset({
 })
 # OOB canaries that only perform a lookup/fetch (Java URLDNS, Jackson/Fastjson JNDI,
 # Ruby Gem::Requirement->RemoteFetcher which deliberately stops at the fetch).
+# yaml_rce_java (2026-12-02): SnakeYAML ScriptEngineManager/URLClassLoader with the token URL —
+# the target only FETCHES it (real RCE needs a hosted malicious JAR, deliberately not done,
+# note.md) -> lookup. Its name has no "oob" so it was unclassified (oob_canary=false).
 _LOOKUP_OOB_TYPES = frozenset({
     "java_urldns", "fastjson_oob", "jackson_oob",
     "oj_detection_oob", "yaml_detection_oob", "ruby_marshal_oob",
-    "dotnet_lookup_oob",   # ysonet ObjRef / WbemClassObjectUnmarshal (2026-12-01)
+    "dotnet_lookup_oob", "yaml_rce_java",
 })
 
 

@@ -380,5 +380,43 @@ class TestSendDropsConditionalHeaders(unittest.TestCase):
         self.assertEqual(headers.get("x-keep"), "1")
 
 
+class TestReflectionLabelOnEveryIndicator(unittest.TestCase):
+    """2026-12-01 reports (Java /api/profile, PHP /api/profile.php, cookie ref_tag): an echo-only
+    endpoint produced "Observation: … possible behavioral change" and "Response content differs …"
+    with no reflection label — only the large-length branch said "merely reflects … weak". The
+    signal was already weak; now the text says why on every indicator it applies to."""
+
+    SUFFIX = "response merely reflects the injected payload — weak"
+
+    def setUp(self):
+        self.r = ReplayRequest()
+
+    def test_small_length_echo_observation_is_labelled(self):
+        base = '{"referral_tag":"organic","username":"wiener","email":"wiener@acme-portal.test"}'
+        mut = '{"referral_tag":"administrator","username":"wiener","email":"wiener@acme-portal.test"}'
+        indicators, strong = self.r._compare(sample(length=len(base), body_sample=base),
+                                             sample(length=len(mut), body_sample=mut),
+                                             injected_value="administrator")
+        obs = [i for i in indicators if i.startswith("Observation: response length changed")]
+        self.assertEqual(len(obs), 1, indicators)
+        self.assertIn(self.SUFFIX, obs[0])
+        self.assertNotIn("possible behavioral change", obs[0])
+        diff = [i for i in indicators if "content differs" in i.lower()]
+        self.assertEqual(len(diff), 1, indicators)
+        self.assertIn(self.SUFFIX, diff[0])
+        self.assertFalse(strong)
+
+    def test_non_reflected_changes_keep_original_wording(self):
+        base = '{"username":"wiener","role":"user"}'
+        mut = '{"username":"wiener","role":"admin!"}'
+        indicators, strong = self.r._compare(sample(length=len(base), body_sample=base),
+                                             sample(length=len(mut), body_sample=mut),
+                                             injected_value='O:4:"User":1:{s:5:"admin";b:1;}')
+        obs = [i for i in indicators if i.startswith("Observation:")]
+        self.assertTrue(obs and "possible behavioral change, verify manually" in obs[0], indicators)
+        self.assertFalse(any(self.SUFFIX in i for i in indicators), indicators)
+        self.assertTrue(strong, "content diff that is not an echo stays strong")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

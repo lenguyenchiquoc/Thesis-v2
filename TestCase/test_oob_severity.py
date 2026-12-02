@@ -100,6 +100,14 @@ class TestOobAttemptLabels(unittest.TestCase):
         self.assertEqual(oc.oob_kind("pickle_oob"), "exec")
         self.assertEqual(oc.oob_kind("ruby_marshal_oob"), "lookup")
 
+    def test_snakeyaml_url_canary_is_lookup(self):
+        # 2026-12-02: yaml_rce_java embeds http://<token>.<oob>/ but its name has no "oob",
+        # so the regex above never checked it and it was reported as an in-band payload.
+        self.assertEqual(oc.oob_kind("yaml_rce_java"), "lookup")
+        f = _finding("Medium", "yaml_rce_java")
+        oc._escalate_on_oob(f)
+        self.assertEqual(f["severity"], "High", "fetch-only canary -> High, never Critical")
+
     def test_indices_skip_in_band_and_skipped_attempts(self):
         attempts = [{"oob_canary": False}, {"oob_canary": True}, {"oob_canary": True, "skipped": True},
                     {"oob_canary": True}]

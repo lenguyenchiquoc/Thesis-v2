@@ -373,15 +373,22 @@ class ReplayRequest:
             if not clean_rejection:
                 strong_signal = True
 
+        base_cmp = baseline.get("body_compare") or baseline["body_sample"]
+        mut_cmp = mutated.get("body_compare") or mutated["body_sample"]
+        # Computed once and labelled on EVERY indicator it applies to (2026-12-02): the length
+        # branch already said "merely reflects … weak", but the small-length "Observation" and
+        # the content-diff indicators did not, so an echo-only cookie (ref_tag) read like a real
+        # behavioural change in the report even though the signal was (correctly) weak.
+        reflected = self._is_mere_reflection(mut_cmp, injected_value)
+        reflect_suffix = " (response merely reflects the injected payload — weak)"
+
         length_delta = abs(mutated["length"] - baseline["length"])
         length_changed_significantly = baseline["length"] > 0 and length_delta / baseline["length"] > self.LENGTH_CHANGE_RATIO
         if length_changed_significantly:
-            reflected = self._is_mere_reflection(
-                mutated.get("body_compare") or mutated["body_sample"], injected_value)
             if clean_rejection:
                 suffix = " (clean client rejection — weak)"
             elif reflected:
-                suffix = " (response merely reflects the injected payload — weak)"
+                suffix = reflect_suffix
             else:
                 suffix = ""
             indicators.append(
@@ -392,8 +399,8 @@ class ReplayRequest:
         elif length_delta > 0 and mutated["status"] == baseline["status"] and not error_hits:
             indicators.append(
                 f"Observation: response length changed by {mutated['length'] - baseline['length']:+d} bytes "
-                f"(baseline={baseline['length']} mutated={mutated['length']}, same status {mutated['status']}) "
-                f"— possible behavioral change, verify manually"
+                f"(baseline={baseline['length']} mutated={mutated['length']}, same status {mutated['status']})"
+                + (reflect_suffix if reflected else " — possible behavioral change, verify manually")
             )
 
         if error_hits:
@@ -407,8 +414,6 @@ class ReplayRequest:
                     f"(no mutation-induced signal — weak)"
                 )
 
-        base_cmp = baseline.get("body_compare") or baseline["body_sample"]
-        mut_cmp = mutated.get("body_compare") or mutated["body_sample"]
         if (
             mutated["status"] == baseline["status"]
             and not length_changed_significantly
@@ -421,12 +426,13 @@ class ReplayRequest:
                 indicators.append(
                     f"Response content differs in a small, localized way despite same status (similarity={similarity:.2f}) "
                     f"(baseline={base_cmp[:200]!r} mutated={mut_cmp[:200]!r})"
+                    + (reflect_suffix if reflected else "")
                 )
-                if not self._is_mere_reflection(mut_cmp, injected_value):
+                if not reflected:
                     strong_signal = True
 
         new_object_classes = self._new_object_classes(base_cmp, mut_cmp)
-        if new_object_classes and not self._is_mere_reflection(mut_cmp, injected_value):
+        if new_object_classes and not reflected:
             indicators.append(
                 f"Response reveals a reconstructed object of type {sorted(new_object_classes)} "
                 f"not present in baseline — the server instantiated an attacker-named type "

@@ -51,6 +51,8 @@ function renderResults(data) {
     oobTxt = ` · <span style="color:${oob.confirmed ? "#dc2626" : "#6b7280"}">OOB ${oob.confirmed}✓</span>`;
   else if (oob && oob.status === "collector_unreachable")
     oobTxt = ` · <span style="color:#b45309">OOB collector down</span>`;
+  else if (oob && oob.status === "no_canaries")   // same status as results.js oobLine
+    oobTxt = ` · <span style="color:#6b7280">OOB: no canary sent</span>`;
   $("summary").innerHTML =
     `Target <b>${data.target || "?"}</b> — ${s.findings} findings, ` +
     `<span style="color:${s.dynamic_strong ? "#dc2626" : "#059669"}">` +

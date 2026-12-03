@@ -79,6 +79,21 @@ class TestOobConfirmEscalates(unittest.TestCase):
         self.assertIsNone(miss["severity_note"])
 
 
+class TestNoCanariesStatus(unittest.TestCase):
+    @mock.patch.object(oc, "get_oob_collector_url", return_value="http://127.0.0.1:9000")
+    def test_configured_but_nothing_to_poll(self, _):
+        with mock.patch.object(oc, "collector_probe") as probe, mock.patch.object(oc, "poll_oob") as poll:
+            st = oc.oob_confirm([{}], {}, "oob.test")
+        self.assertEqual(st["status"], "no_canaries")
+        self.assertEqual((st["tokens_polled"], st["confirmed"]), (0, 0))
+        probe.assert_not_called()
+        poll.assert_not_called()
+
+    @mock.patch.object(oc, "get_oob_collector_url", return_value="http://127.0.0.1:9000")
+    def test_no_domain_is_still_not_configured(self, _):
+        self.assertEqual(oc.oob_confirm([], {}, None)["status"], "not_configured")
+
+
 class TestOobAttemptLabels(unittest.TestCase):
     """2026-11-30: every attempt says whether it carries an OOB canary (and its kind), and a
     confirmed finding says which attempt(s) the hit can come from. The token is per vector,
@@ -167,6 +182,45 @@ class TestServeLabelsAttempts(unittest.TestCase):
         self.assertEqual([(a["oob_canary"], a["oob_kind"]) for a in f["attempts"]],
                          [(False, None), (True, "lookup")])
         self.assertEqual(f["oob_attempts"], [1])
+
+    def _run(self, mutations, replays):
+        from Server import serve
+        entry = {"vector": {"url": "http://h/", "method": "POST", "location": "raw_body", "name": "payload"},
+                 "fingerprint": {"type": "NodeJS"}, "exploit_analysis": {"severity": "High"},
+                 "normalized": [], "mutations": mutations}
+        with mock.patch.object(serve, "HarLoader") as hl, \
+             mock.patch.object(serve, "VectorFiltering"), \
+             mock.patch.object(serve, "cleanfilter") as cf, \
+             mock.patch.object(serve, "_analyze_one", return_value=entry), \
+             mock.patch.object(serve, "get_oob_domain", return_value="oob.test"), \
+             mock.patch.object(serve.ReplayRequest, "replay", side_effect=replays), \
+             mock.patch.object(serve, "oob_confirm", return_value={"status": "ran"}) as oc_mock:
+            hl.return_value.parse_data.return_value = [entry["vector"]]
+            cf.return_value._clean_all.return_value = [entry["vector"]]
+            res = serve.run_pipeline({"log": {"entries": []}}, do_replay=True)
+        return res["findings"][0], oc_mock.call_args[0][1]   # (finding, token_by_idx)
+
+    def test_vector_without_canary_is_not_polled(self):
+        """2026-12-03: Node prototype pollution / header Content-Type carry no canary, so their
+        minted token was never sent — it must not be polled nor counted in tokens_polled."""
+        sent = {"baseline": {"status": 200, "length": 1}, "mutated": {"status": 200, "length": 1},
+                "signal": "weak", "indicators": []}
+        f, polled = self._run([{"type": "prototype_pollution", "payload": "{}"}], [sent])
+        self.assertTrue(f["oob_token"])
+        self.assertEqual(f["oob_attempts"], [])
+        self.assertEqual(polled, {})
+        # every canary skipped -> token never sent either
+        f, polled = self._run([{"type": "pickle_oob", "payload": "YQ=="}], [{"skipped": True}])
+        self.assertEqual(polled, {})
+
+    def test_vector_with_sent_canary_is_polled(self):
+        sent = {"baseline": {"status": 200, "length": 1}, "mutated": {"status": 200, "length": 1},
+                "signal": "weak", "indicators": []}
+        for t in ("pickle_oob", "yaml_rce_java"):   # yaml_rce_java: keep the 12-02 SnakeYAML fix
+            with self.subTest(t=t):
+                f, polled = self._run([{"type": t, "payload": "YQ=="}], [sent])
+                self.assertEqual(f["oob_attempts"], [0])
+                self.assertEqual(polled, {0: f["oob_token"]})
 
     def test_attempt_carries_command_and_function_including_skipped(self):
         """2026-12-01: the attempt header shows what the sink runs (system("whoami") vs

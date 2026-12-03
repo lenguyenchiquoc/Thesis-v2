@@ -195,9 +195,15 @@ def oob_confirm(findings: list, token_by_idx: dict, base_domain: str) -> dict:
     Returns a status dict (surfaced in the report's stats.oob) so a report can show
     whether OOB confirmation actually ran, was skipped, and how many it confirmed."""
     collector_url = get_oob_collector_url()
-    if not (base_domain and token_by_idx and collector_url):
+    if not (base_domain and collector_url):
         return {"status": "not_configured",
                 "detail": "no OOB domain/collector configured — detect-only run"}
+    if not token_by_idx:
+        # OOB IS configured, but no sent payload carried a canary (e.g. only prototype-pollution
+        # or header vectors, or detect-only replay) — nothing to poll; don't claim "not configured".
+        return {"status": "no_canaries", "base_domain": base_domain, "tokens_polled": 0,
+                "confirmed": 0,
+                "detail": "OOB configured, but no OOB canary was sent in this scan — nothing to poll"}
 
     port = urllib.parse.urlsplit(collector_url).port or 9000
     candidates = [collector_url]

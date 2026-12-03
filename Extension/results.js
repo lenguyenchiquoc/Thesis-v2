@@ -61,6 +61,8 @@ function oobLine(oob) {
   }
   if (oob.status === "collector_unreachable")
     return `<div class="kv" style="margin-top:4px;color:#b45309">OOB: collector unreachable — ${esc(oob.detail || "")}</div>`;
+  if (oob.status === "no_canaries")
+    return `<div class="kv" style="margin-top:4px;color:#6b7280">OOB: configured, but no canary was sent in this scan (0 polled)</div>`;
   return `<div class="kv" style="margin-top:4px;color:#6b7280">OOB: not configured (detect-only)</div>`;
 }
 

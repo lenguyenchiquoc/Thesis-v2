@@ -155,7 +155,11 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
             "indicators": indicators,
             "attempts": attempts,
         })
-        if oob_token:
+        # Poll only tokens that a SENT canary actually carried (2026-12-03): the token is minted
+        # before mutation, so a vector with no canary (header Content-Type: no mutation; Node
+        # prototype pollution: no callback) still had one — polling it was a wasted request that
+        # could never hit, and inflated stats.oob.tokens_polled (Node secure: 1 polled, 0 sent).
+        if oob_token and findings[-1]["oob_attempts"]:
             token_by_idx[len(findings) - 1] = oob_token
 
     oob_status = oob_confirm(findings, token_by_idx, base_oob)

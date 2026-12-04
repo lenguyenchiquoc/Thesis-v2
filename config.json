@@ -6,8 +6,8 @@
         "gopherus": "tools/gopherus/gopherus.py",
         "ruby_gadgets": "tools/ruby"
     },
-    "oob_domain": "oob.test",
-    "oob_collector_url": "http://127.0.0.1:9000",
+    "oob_domain": "oob.ethicquocthesis.id.vn",
+    "oob_collector_url": "http://157.245.194.153",
     "oob_wait_seconds": 6,
     "replay": {
         "time_delay_threshold_sec": 4,

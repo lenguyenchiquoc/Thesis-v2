@@ -75,6 +75,13 @@ async function startCapture(tabId) {
     });
   });
   await sendCommand(tabId, "Network.enable");
+  // Bypass the HTTP cache while capturing (= DevTools "Disable cache"). Without it Chrome serves static
+  // pages (Spring/Express send Last-Modified without Cache-Control -> heuristic freshness ~10% of age)
+  // straight from disk cache: no request hits the network, no requestWillBeSentExtraInfo fires, so the
+  // page request carries no Cookie and its cookie vectors vanish -> finding counts drift run to run.
+  // Scoped to this debugger session: Chrome drops the override when stopCapture detaches.
+  // Non-fatal: if this ever fails, still capture (just with the cache on) instead of aborting the scan.
+  try { await sendCommand(tabId, "Network.setCacheDisabled", { cacheDisabled: true }); } catch (_) {}
   await update(tabId, (d) => { d.capturing = true; d.requests = {}; d.extraHeaders = {}; d.origin = origin; });
 }
 

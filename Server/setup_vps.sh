@@ -57,8 +57,12 @@ if command -v ufw >/dev/null; then
     ufw allow "$DNS_PORT"/udp >/dev/null
     ufw allow "$HTTP_PORT"/tcp >/dev/null
     ufw allow "$LDAP_PORT"/tcp >/dev/null
+    # 443: nothing listens there — allowing it makes HTTPS callbacks get REFUSED at once
+    # instead of DROPPED. Ruby's Gem::RemoteFetcher (s3 -> https) chains only need the DNS
+    # lookup; a dropped 443 makes the target hang past the scanner timeout (2026-12-05).
+    ufw allow 443/tcp >/dev/null
     ufw --force enable >/dev/null
-    echo "[*] ufw: allowed 22/tcp $DNS_PORT/udp $HTTP_PORT/tcp $LDAP_PORT/tcp"
+    echo "[*] ufw: allowed 22/tcp $DNS_PORT/udp $HTTP_PORT/tcp $LDAP_PORT/tcp 443/tcp"
 fi
 
 # 5. systemd service: starts on boot, restarts on crash, keeps running after you log out.

@@ -62,6 +62,17 @@ class TestEscalateOnOob(unittest.TestCase):
         oc._escalate_on_oob(f)
         self.assertEqual(f["severity"], "Critical")
 
+    def test_sent_then_timed_out_attempt_counts(self):
+        """Bug R: a canary that timed out AFTER being sent can have caused the hit."""
+        f = _finding("High", "php_object_oob")
+        f["attempts"].append({"payload_type": "java_urldns", "skipped": True, "payload_sent": True})
+        oc._escalate_on_oob(f)
+        self.assertEqual(f["severity"], "High", "lookup canary was sent -> cannot claim RCE")
+        g = _finding("High")
+        g["attempts"].append({"payload_type": "php_object_oob", "skipped": True, "payload_sent": True})
+        oc._escalate_on_oob(g)
+        self.assertEqual(g["severity"], "Critical")
+
 
 class TestOobConfirmEscalates(unittest.TestCase):
     @mock.patch.object(oc, "get_oob_wait_seconds", return_value=0)
@@ -127,6 +138,13 @@ class TestOobAttemptLabels(unittest.TestCase):
         attempts = [{"oob_canary": False}, {"oob_canary": True}, {"oob_canary": True, "skipped": True},
                     {"oob_canary": True}]
         self.assertEqual(oc.oob_attempt_indices(attempts), [1, 3])
+
+    def test_indices_keep_canary_that_timed_out_after_being_sent(self):
+        """Bug R: skipped + payload_sent (read timeout) can still explain a hit."""
+        attempts = [{"oob_canary": True, "skipped": True, "payload_sent": True},
+                    {"oob_canary": True, "skipped": True},
+                    {"oob_canary": False, "skipped": True, "payload_sent": True}]
+        self.assertEqual(oc.oob_attempt_indices(attempts), [0])
 
     def _confirm(self, finding):
         with mock.patch.object(oc, "get_oob_wait_seconds", return_value=0), \
@@ -221,6 +239,22 @@ class TestServeLabelsAttempts(unittest.TestCase):
                 f, polled = self._run([{"type": t, "payload": "YQ=="}], [sent])
                 self.assertEqual(f["oob_attempts"], [0])
                 self.assertEqual(polled, {0: f["oob_token"]})
+
+    def test_canary_timed_out_after_send_is_polled(self):
+        """Bug R (2026-12-05): payload reached the target but the response timed out -> the
+        token must still be polled, and the vector counts as sent (dynamic-weak)."""
+        timed_out = {"skipped": True, "payload_sent": True, "reason": "Request failed: timed out"}
+        f, polled = self._run([{"type": "ruby_marshal_oob", "payload": "YQ=="}], [timed_out])
+        self.assertEqual(f["oob_attempts"], [0])
+        self.assertEqual(polled, {0: f["oob_token"]})
+        self.assertTrue(f["attempts"][0]["payload_sent"])
+        self.assertEqual(f["attempts"][0]["signal"], "skipped")
+        self.assertEqual(f["evidence"], "dynamic-weak")
+        # connect failure (not sent) still not polled
+        f, polled = self._run([{"type": "ruby_marshal_oob", "payload": "YQ=="}],
+                              [{"skipped": True, "reason": "Request failed: refused"}])
+        self.assertEqual(polled, {})
+        self.assertEqual(f["evidence"], "static-only")
 
     def test_attempt_carries_command_and_function_including_skipped(self):
         """2026-12-01: the attempt header shows what the sink runs (system("whoami") vs

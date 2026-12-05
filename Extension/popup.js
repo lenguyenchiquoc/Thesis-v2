@@ -1,4 +1,5 @@
 const SERVER = "http://127.0.0.1:8099";
+const OOB_NO_HIT_NOTE = "No callback ≠ not vulnerable: the target's outbound network (egress firewall, proxy, internal-only DNS) may block the callback.";
 
 const $ = (id) => document.getElementById(id);
 let tabId = null;
@@ -47,8 +48,12 @@ function renderResults(data) {
   $("reportRow").style.display = "flex";
   const oob = s.oob || null;
   let oobTxt = "";
-  if (oob && oob.status === "ran")
+  if (oob && oob.status === "ran") {
     oobTxt = ` · <span style="color:${oob.confirmed ? "#dc2626" : "#6b7280"}">OOB ${oob.confirmed}✓</span>`;
+    // 2026-12-05: same sentence as results.js OOB_NO_HIT_NOTE (no hit is not proof of safety).
+    if ((oob.confirmed || 0) < (oob.tokens_polled || 0))
+      oobTxt += `<div class="muted" style="margin-top:2px">${OOB_NO_HIT_NOTE}</div>`;
+  }
   else if (oob && oob.status === "collector_unreachable")
     oobTxt = ` · <span style="color:#b45309">OOB collector down</span>`;
   else if (oob && oob.status === "no_canaries")   // same status as results.js oobLine

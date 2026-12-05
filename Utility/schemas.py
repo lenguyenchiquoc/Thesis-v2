@@ -1,4 +1,4 @@
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 
 class RequestContext(TypedDict, total=False):
@@ -152,6 +152,7 @@ class ReplaySkipped(TypedDict):
     skipped: bool
     reason: str
     signal: str
+    payload_sent: NotRequired[bool]   # Bug R: mutated request timed out AFTER it was sent
 
 
 class ReplaySuccess(TypedDict):

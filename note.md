@@ -1,5 +1,106 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+## 2026-12-05 tối — Đọc `results/5-12_2` (extension, user quét 5 lab SECURE). KHÔNG SỬA CODE.
+- PHP :8092 17, Python :8084 11, Node :8089 15, .NET :8091 14, Ruby :8086 10 finding → **tất cả dynamic-weak, 0 strong, OOB 0/(10–17 token)**.
+- Gần như toàn bộ là cookie `ref_tag` = `O:3:"Tag"…` (nhãn PHP tĩnh ⇒ High).
+  - Lab PHP/Java đặt cookie này bằng JS dashboard ([php-app-secure/public/dashboard.html:128-130](../Web%20vul%20env/php-app-secure/public/dashboard.html#L128)).
+  - Cookie bị gửi kèm sang mọi cổng localhost.
+  - Không app secure nào unserialize nó; [php-app-secure/public/api/profile.php:16-17](../Web%20vul%20env/php-app-secure/public/api/profile.php#L16) chỉ echo lại — mồi trơ cố ý.
+- Duy nhất PHP `/api/profile.php` có indicator: đều đã gắn nhãn "response merely reflects the injected payload — weak" (fix reflection trước đó chạy đúng live).
+- Node :8089 thêm 1 Prototype Pollution `import-config` weak (đã biết, guard chặn).
+- So với CLI sec1205 (HAR không mang cookie lạ): PHP/Python/Ruby/.NET 0, Node 1 ⇒ phần chênh = đúng nhiễu cookie `ref_tag`, không phải phát hiện mới.
+
+## 2026-12-05 tối — Đọc `results/5-12_1` (extension, user) + quét lại 6 lab SECURE (CLI, OOB qua VPS). KHÔNG SỬA CODE.
+- **5-12_1, bản vuln** (findings / strong / OOB confirmed):
+  - Java :8081 `j3` 32/7/5;
+  - PHP :8082 `php_5` 36/6/6 (y hệt sáng);
+  - Python :8083 `py_5` 24/6/6 (= sáng);
+  - Ruby :8085 `rub` 16/5/**5** (sáng 21/4/0 khi VPS còn DROP 443; giờ import/restore-prefs/import-config/2 cookie session có OOB);
+  - Node :8088 `nod` 31/7/6 (= sáng);
+  - .NET :8090 `net_%` 26/6/0 (sáng 31: thiếu 5 cookie trên dashboard/login/profile.html vì lượt này không gọi các trang .html; OOB 0 = giới hạn .NET Linux đã biết).
+- **5-12_1, bản secure**: Java :8087 `ja1` 34/0/0.
+- **Quét secure** (scratchpad `sec1205/`, `record_lab_har.py`, cả DevTools + extension HAR, 2 định dạng cho kết quả giống nhau):
+  - Java :8087 26/0/0 (giống hệt baseline `allCB` 12-03; ja1 34 = thêm 5 cookie `ref_tag` + 3 cookie `session` trên trang .html + khác hoa/thường "Content-Type");
+  - PHP :8092, Python :8084, Ruby :8086, .NET :8091: 0 finding;
+  - Node :8089: 1 weak Prototype Pollution `import-config` (đã biết, guard chặn đúng).
+- ⇒ **Mọi lab secure: 0 strong / 0 OOB**, không hồi quy sau Bug R; vuln giữ nguyên strong/OOB.
+
+## 2026-12-05 tối — Điều tra: PHP quét tối nay >600s, "sáng nhanh hơn" → khối lượng việc Y HỆT, không phải do code
+- So report tối (php_5.json, user upload) với sáng `results/5-12/ethicalquoc-report-2026-12-05T07-51-13.json`:
+  cả hai đều vectors_scanned=305, after_filter=36, findings=36, **attempts=659**, skipped=0, oob_canary=252,
+  php_object*=576, OOB 36 token / 6 confirmed. → Hai lượt làm đúng cùng một lượng việc.
+- Code đổi hôm nay (Bug R, OOB_NO_HIT_NOTE) không chạm phần sinh payload PHP; Bug R chỉ chạy khi timeout, mà skipped=0.
+- Chi phí chính: ~228 lần gọi phpggc (6 OOB/vector không cache được vì token riêng) × ~1.27–1.8s từ /mnt/d (9P)
+  ⇒ ~5–7 phút chỉ riêng phpggc. Sáng nay nhiều khả năng cũng mất cỡ đó; không có giờ bắt đầu để đo (tên file = giờ kết thúc).
+- Kết luận: không phải bug/regression. Tối chậm hơn chỉ có thể do tải máy/WSL (vừa restart 20:23, cache phpggc nguội ~15–20s).
+- Tăng tốc — **QUYẾT ĐỊNH (user, 2026-12-05): GIỮ NGUYÊN, không làm gì.** Lý do:
+  - Docker (mặc định, graders dùng Mac) không bị chậm: phpggc nằm trong image, không đi qua 9P.
+  - Chậm chỉ xảy ra khi chạy WSL trực tiếp trên /mnt/d. phpggc chỉ 1.1 MB nhưng 375 file .php, và PHPGGC.php:209-220
+    include toàn bộ gadgetchains/ (341 file) mỗi lần gọi ⇒ ~1.27s/lần qua 9P, so với ~0.03s trên ext4.
+  - Các phương án đã cân nhắc, KHÔNG làm:
+    - (a) sửa thẳng config.json dòng 4 → làm hỏng Docker/Mac;
+    - (b) config.wsl.json + env ETHICALQUOC_CONFIG (tool_config.py:45) → không cần sửa code nhưng bất tiện cho người dùng;
+    - (c) sinh OOB payload 1 lần với token giả rồi thay chuỗi → phải sửa code giữa lúc đang đóng băng tính năng.
+
+## 2026-12-05 — KIẾN THỨC: vì sao OOB qua DNS khó bị chặn nhất (ghi lại để viết luận văn, không sửa code)
+- **Ý chính**: target KHÔNG tự kết nối tới VPS; nó chỉ hỏi DNS resolver NỘI BỘ, resolver đi hỏi ra Internet thay nó (phân giải đệ quy). Firewall thường chặn server ra ngoài nhưng hiếm khi chặn resolver.
+- **Chuỗi tra** `7eac91dd00a6.oob.ethicquocthesis.id.vn`: (1) target → resolver nội bộ (công ty/ISP/Docker) — việc DUY NHẤT target làm; (2) root `.` → "hỏi .vn"; (3) NS `.vn` → "hỏi id.vn"; (4) NS `id.vn` → "ethicquocthesis.id.vn do ns1/ns2.pavietnam.vn quản lý"; (5) NS P.A → "zone `oob` giao cho `ns1.ethicquocthesis.id.vn` = 157.245.194.153" (đúng 2 bản ghi thêm ở P.A 04/12: `oob` NS → ns1, `ns1` A → IP VPS); (6) VPS :53/udp trả lời, collector lấy nhãn đầu làm token.
+- **Luật firewall điển hình**: server ứng dụng → Internet trực tiếp (HTTP/LDAP): THƯỜNG CHẶN; server → DNS nội bộ :53: CHO PHÉP (thiếu DNS app chết); DNS nội bộ → Internet :53: CHO PHÉP. ⇒ HTTP tới VPS bị chặn nhưng server → resolver → VPS vẫn thông; dữ liệu lọt ra nằm NGAY TRONG TÊN được hỏi (token).
+- **Bằng chứng trong lab**: `/_hits` src DNS = `1.54.232.x` / `1.55.119.x` = resolver nhà mạng, không phải container/máy user. Hit DNS ghi TRƯỚC khi Ruby mở HTTPS ⇒ 443 DROP (sáng) hay REFUSE (chiều) đều vẫn có hit.
+- **Vì sao token phải nằm trong TÊN MIỀN**: token chỉ trong URL (`http://oob…/<token>`) thì chỉ thấy khi HTTP thành công; trong tên miền thì riêng việc tra DNS đã mang token về. Token ngẫu nhiên mỗi vector = tên chưa ai hỏi ⇒ resolver không trả từ cache, buộc hỏi tới VPS. Cũng là lý do hit bị nhân lên (A + AAAA, hỏi lại, nhiều máy resolver — xem block 12-04).
+- **Khi nào DNS cũng bị chặn** (⇒ chỉ còn tín hiệu in-band; ghi vào Limitation): mạng air-gapped (resolver không ra Internet); resolver chỉ phục vụ zone nội bộ, không đệ quy ra ngoài; DNS firewall/RPZ hoặc dịch vụ lọc chặn domain lạ/mới đăng ký; giám sát phát hiện tên dài ngẫu nhiên (chặn hoặc ít nhất cảnh báo). Hay gặp ở ngân hàng, nhà nước, quân sự, mạng công nghiệp (OT/ICS).
+- **Kỹ thuật chuẩn ngành**: Burp Collaborator, Interactsh, ysoserial URLDNS dùng đúng cơ chế này ("DNS-based out-of-band interaction"; cũng là nền của DNS exfiltration).
+- Liên quan: OOB bị chặn chỉ gây false negative, không gây false positive ⇒ đã thêm câu `OOB_NO_HIT_NOTE` vào extension (block dưới).
+
+## 2026-12-05 — Kiểm: report CHƯA có câu "không có callback OOB ≠ an toàn" (chưa sửa, chờ user)
+- Bối cảnh: OOB cần target ra Internet; egress filter / proxy / DNS nội bộ chặn ⇒ chỉ gây false negative. User hỏi report đã nói điều này chưa.
+- Có: `disclaimer` [serve.py:177](Server/serve.py#L177) (chỉ nói finding là Suspected — về chiều DƯƠNG); CLI [main.py:205-206](main.py#L205) "absence of .NET findings … NOT that the target is safe" (chỉ cho .NET/mono).
+- Không có cho OOB: `results.js:55-66` `oobLine` (vd "OOB: 0 confirmed / N polled · collector … reachable"), `results.js:88` "no callback was received for this vector's token", `results.js:150` pill "no callback", `popup.js:50-54,121` "no callback". ⇒ Ứng viên Limitation luận văn + (nếu user duyệt) thêm 1 câu text.
+- **✅ ĐÃ THÊM (user: "ok thêm câu đó vào đi")**: hằng `OOB_NO_HIT_NOTE` = "No callback ≠ not vulnerable: the target's outbound network (egress firewall, proxy, internal-only DNS) may block the callback." đặt GIỐNG HỆT ở đầu `Extension/popup.js` và `Extension/results.js`. Hiện khi `oob.status == "ran"` và `confirmed < tokens_polled` (có token không hit): `results.js` `oobLine` thêm 1 dòng xám dưới dòng "OOB: … confirmed"; `popup.js` thêm dòng `muted` dưới summary. Chỉ là text UI, không đổi logic/report JSON ⇒ không chạy lại suite Python. `node --check` 2 file OK; chạy thử `oobLine`: 5/9 → có câu, 5/5 → không, 0/31 → có, `no_canaries` → không.
+
+## 2026-12-05 — Ruby extension `13-29-46`: 9/5/5 (sáng `08-00-04`: 21/4/0). KHÔNG phải mất finding. Không sửa code.
+- Thiếu 10 finding `ref_tag` (`O:3:"Tag"`, PHP): cookie do JS lab PHP/Java đặt (`php-app/public/dashboard.html:128-130`, max-age 30 ngày), trình duyệt gửi chung mọi cổng `localhost` ⇒ sáng nay quét Ruby ngay sau PHP nên dính; nay không còn cookie ⇒ hết nhiễu (đã biết, note ~445/689/694).
+- Thiếu 2 finding `session` @ `profile.html`/`dashboard.html` (file tĩnh, không deserialize): HAR lần này ít request hơn (141 vs 183 vector).
+- Phần thật không đổi: 5 confirmed (profile, dashboard, import, import-config YAML, restore-prefs Oj) + 4 `session` weak ở endpoint không đọc cookie. import-config YAML nay strong+confirmed (sáng bị timeout).
+
+## 2026-12-05 — ✅ FIX BUG R: canary bị timeout SAU KHI ĐÃ GỬI vẫn được poll OOB. User: "ok sửa đi".
+- **Phân biệt (đã đo thực nghiệm, scratchpad `tmo.py`)**: urllib bọc lỗi lúc connect/gửi thành `URLError` (`<urlopen error timed out>`, refused) ⇒ payload CHƯA đi; timeout khi đang chờ response ném `TimeoutError` TRẦN (`'timed out'`) ⇒ server ĐÃ nhận đủ payload (server thử nghiệm recv được body). Report Ruby sáng nay có `"Request failed: timed out"` (không có `<urlopen error`) = loại thứ hai.
+- **Sửa**:
+  - `Replay/replay_request.py` `replay()`: tách try baseline / mutated. Baseline lỗi → skipped như cũ. Mutated `except TimeoutError` → skipped + `payload_sent: True`, reason `"Request failed: timed out (no response within Ns — the payload was sent, so an OOB callback can still confirm it)"`. Lỗi khác (URLError/refused/…) → như cũ.
+  - `Utility/schemas.py` `ReplaySkipped.payload_sent: NotRequired[bool]` (+ import `NotRequired`).
+  - `Replay/oob_confirm.py` `oob_attempt_indices`: `oob_canary and (not skipped or payload_sent)`; `_escalate_on_oob`: tập types cũng tính attempt `payload_sent` (cho nhất quán: canary exec duy nhất bị timeout vẫn Critical; có lookup đã gửi thì không nhận RCE).
+  - `Server/serve.py`: attempt skipped mang `payload_sent` sang report; `sent_any` tính cả `payload_sent` (⇒ dynamic-weak thay vì static-only). Dòng poll `if oob_token and findings[-1]["oob_attempts"]` KHÔNG đổi.
+  - `Extension/results.js`: `oobCanaryTitle` không còn ghi "not sent" khi `payload_sent`; `oobCanaryPill` coi canary `payload_sent` là có thể đã cháy. `popup.js` không cần sửa (đã hiện `reason`, có câu "payload was sent"). `node --check` OK.
+  - Signal vẫn `skipped` — KHÔNG suy diễn timeout thành bằng chứng in-band. Refused/connect-timeout giữ đúng fix 12-03.
+- **Test (viết TRƯỚC, 3 fail trên code cũ)**: `test_replay_request.py` class `TestTimeoutAfterPayloadSentIsMarked` (read-timeout mutated → payload_sent; timeout baseline → không; URLError refused / URLError timeout / ConnectionRefusedError → không); `test_oob_severity.py` `test_indices_keep_canary_that_timed_out_after_being_sent`, `test_sent_then_timed_out_attempt_counts`, `test_canary_timed_out_after_send_is_polled` (poll + evidence dynamic-weak; refused vẫn không poll, static-only).
+- **Verify**: suite Windows **315 OK** (skip 1), WSL **315 OK** (skip 2); eval không đổi (TP=34, type 7/7); pair `pairs_R_after.json` == `pairs_CACHE_after.json` trên các trường report (41 finding; pair chạy `do_replay=False` nên không đụng replay).
+- **Live tái hiện**: tạm `request_timeout_sec: 1` (canary Ruby bị 443 refuse sau ~2.2s ⇒ chắc chắn timeout SAU khi gửi), quét Ruby :8085 qua VPS (`vps1205/ruby_8085_R_t1.json`): 7/7 canary `skipped + payload_sent`, **confirmed 5/5** (code cũ = 0, như report sáng). Đã trả `request_timeout_sec` về 10.
+
+## 2026-12-05 (tiếp) — ✅ Ruby qua VPS sau khi user mở 443: 8/5/**5** (khớp mốc). Không sửa code.
+- User mở 443 trên VPS (lần đầu vẫn DROP; sau khi user chỉnh lại thì OK). Kiểm: từ host `curl https://157.245.194.153/` → "Could not connect … after 2225 ms" (refuse); từ `ruby-vuln-app` `Socket.tcp(...,443)` → `Errno::ECONNREFUSED` (trước: ETIMEDOUT).
+- Quét lại: CLI WSL `main.py run --har allCB/ruby_8085_devtools.har` (scratchpad `vps1205/ruby_8085_443.json`), config.json đang trỏ VPS: **8 finding / 5 strong / OOB confirmed 5** (tokens_polled 8, 0 attempt skipped) = đúng mốc devtools 8/5/5 (note 11-30). Confirmed: session @ dashboard (9 hit), profile (13), raw_body @ import (11, Marshal), import-config (11, YAML), restore-prefs (13, Oj). Mọi canary trả 500 `Errno::ECONNREFUSED: Failed to open TCP connection` — y như local (note 11-29).
+- 3 finding `session` @ import/import-config/restore-prefs = weak, OOB 0 — đúng (endpoint không đọc cookie).
+- ⇒ Ruby 0/21 sáng nay là do 443 DROP. Bug R (timeout bị coi như chưa gửi) — ĐÃ SỬA cùng ngày, xem block FIX BUG R ở trên. `setup_vps.sh` ĐÃ thêm `ufw allow 443/tcp` (user: "thêm 443 vào setup_vps.sh đi") ở bước 4 Firewall, kèm comment lý do (443 không có ai lắng nghe → refuse ngay thay vì DROP). Kiểm `bash -n` qua WSL.
+
+## 2026-12-05 — 5 report OOB qua VPS (`results/5-12/`) + 🐞 BUG R (Ruby báo OOB 0 dù VPS có hit). CHƯA SỬA, chờ user.
+- **Tổng (findings / strong / OOB)**, so với mốc local 01/12 (Java 29/7/5, PHP 37/7/7, Python 24/6/6, Ruby 21/5/5, Node 31/7/6, .NET 31/6/0):
+  - PHP :8082 `07-51-13` 36/6/**6** ✅ (block dưới). Python :8083 `07-56-12` 24/6/**6** ✅. Node :8088 `08-03-50` 31/7/**6** ✅ (2–5 hit/token: Node chỉ hỏi A, note ~365). .NET :8090 `08-08-10` 31/6/**0** ✅ (giới hạn đã biết, target Linux).
+  - **Ruby :8085 `08-00-04` 21/4/0 ❌** (mốc 5/5).
+- **Nguyên nhân Ruby (đã kiểm)**: mọi attempt canary Ruby (`ruby_marshal_oob` ×2, `oj_detection_oob`, `yaml_detection_oob`) `skipped: "Request failed: timed out"`. Gem RemoteFetcher ép HTTPS → app Ruby mở TCP 443 tới VPS; từ trong `ruby-vuln-app`: DNS ra `157.245.194.153` trong 0.3s, **TCP 80 ok, TCP 443 ETIMEDOUT** (gói bị drop, không bị RST) ⇒ request treo quá `request_timeout_sec: 10` (config.json:16). Local trước đây 443 bị refuse ngay nên không treo.
+- **VPS CÓ hit**: `/_hits` token `5f70aef44616` (profile session) 11 hit, `44c5b582264d` (restore-prefs Oj) 10, `976d8c0a4f13` (import-config YAML) 15 — toàn DNS. ⇒ payload ĐÃ tới server và đã được deserialize.
+- **🐞 R (tool)**: `Replay/oob_confirm.py:145-149` `oob_attempt_indices` loại MỌI attempt `skipped`; `Server/serve.py:162` chỉ poll token có `oob_attempts` ⇒ token Ruby không được poll (tokens_polled 16/21) ⇒ false negative. Nhưng `Replay/replay_request.py:65-66` gộp *timeout* (request ĐÃ gửi, chỉ không chờ được response) chung với *connection refused* (chưa gửi) vào cùng `skipped`. Fix 12-03 (note dòng ~72) đúng cho refused, sai cho timeout. Chưa sửa (freeze: là FIX nhưng chờ user duyệt).
+- **Gợi ý cách sửa (chưa làm)**: (a) tool: phân biệt timeout (đánh dấu `sent: true`) để vẫn poll; và/hoặc (b) VPS: mở/listen 443 (hoặc REJECT thay vì DROP) để fetch fail nhanh.
+
+## 2026-12-05 — KẾT QUẢ test OOB qua VPS trên lab PHP :8082 (không sửa code)
+<!-- xem block BUG R ở trên cho 4 lab còn lại -->
+
+- **Report**: `ethicalquoc-report-2026-12-05T07-51-13.json`: 305 vector → 36 finding, **6 dynamic-strong, OOB `confirmed: 6`** (collector `http://157.245.194.153`, domain `oob.ethicquocthesis.id.vn`, tokens_polled 36).
+- **6 vector confirmed, cả 6 Critical** (qua `_escalate_on_oob`): cookie `session` @ `dashboard.php` (15 hit) và @ `profile.php` (22); raw_body @ `import.php` (18), `restore-prefs.php` (15), `import-async.php` (13); form `cart` @ `cart.php` POST (20). Khớp đúng 6 chỗ gọi sink trong lab: `SessionHelper::getCurrentUser()` (dashboard.php:8, profile.php:8) và `PrefsService::restoreBase64/restoreFromJson/restoreBlind/cartFromForm` (import.php:7, restore-prefs.php:7, import-async.php:6, cart.php:13).
+- **So với trước**: mốc 12/6/6 (bảng HAR 2 định dạng) và php6 11-25 (5/5, lúc đó HAR không có profile.php) ⇒ tập confirmed KHÔNG đổi, chỉ đổi collector local → VPS. 36 finding (trước 12) vì HAR lần này duyệt nhiều trang hơn ⇒ cookie `session`/`ref_tag` xuất hiện ở nhiều endpoint hơn; 30 finding còn lại đều High dynamic-weak, OOB 0 — ĐÚNG vì các endpoint đó không gọi sink (`ref_tag` không được unserialize ở đâu; `session` chỉ đọc ở dashboard/profile).
+- **Bằng chứng in-band vẫn như cũ**: `whoami` → `root\n` lọt response; flip_boolean dashboard `role:user→admin`; `{"ok": true}` lại xuất hiện ở attempt curl `system`/`passthru` (curl nhận được HTTP của VPS — trước đây mất vì `<token>.oob.test` refuse TCP :80, note 11-25). `import-async.php` 16/16 attempt weak (`{"queued":true}`), lên strong + Critical chỉ nhờ OOB — đúng thiết kế sink mù.
+- **Số hit 13–22/token**: cùng nguyên nhân 12-04 (collector trả A cho câu AAAA, `Server/oob_collector.py:183`) — không ảnh hưởng confirm, chưa sửa.
+- **Vẫn PHẢI REVERT** start-all.bat dòng 11 và config.json sau khi test xong.
+
 ## 2026-12-04 — KẾT QUẢ test OOB qua VPS trên lab Java (không sửa code)
 - **Report**: `ethicalquoc-report-2026-12-04T15-19-12.json` (sau khi đổi `OOB_DNS=`): `stats.oob = {status: ran, collector: http://157.245.194.153, tokens_polled: 28, confirmed: 5}`; 7 dynamic-strong.
 - **5 vector confirmed** (giống hệt OOB local ở `results/ethicalquoc-report-2026-12-01T15-19-35.json`, report 12-03 và `results/java_v1_v2.json`): `POST /api/plugin/config` raw_body (Fastjson), `POST /api/cart` form `cart`, `GET /api/profile` cookie `session`, `GET /api/dashboard` cookie `session`, `POST /api/integration/receive` raw_body.

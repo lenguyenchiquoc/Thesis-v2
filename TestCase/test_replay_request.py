@@ -418,5 +418,45 @@ class TestReflectionLabelOnEveryIndicator(unittest.TestCase):
         self.assertTrue(strong, "content diff that is not an echo stays strong")
 
 
+class TestTimeoutAfterPayloadSentIsMarked(unittest.TestCase):
+    """Bug R (2026-12-05): a read timeout on the MUTATED request means the payload already
+    reached the server (urllib wraps connect/send failures in URLError; a bare TimeoutError is
+    raised while waiting for the response). Such an attempt stays skipped (no response to
+    compare) but must say payload_sent=True so its OOB token is still polled. Ruby lab via VPS:
+    443 DROPPED -> RemoteFetcher hung -> 'Request failed: timed out' -> 0/21 although the
+    collector had 10-15 DNS hits per token."""
+
+    PAYLOAD = {"url": "http://localhost/api/x", "location": "cookie", "name": "s",
+               "method": "GET", "type": "ruby_marshal_oob", "payload": "YQ=="}
+    OK = {"status": 200, "elapsed_sec": 0.01, "length": 2, "body_sample": "ok", "body_compare": "ok"}
+
+    def _replay(self, side_effect):
+        from unittest import mock
+        r = ReplayRequest()
+        with mock.patch.object(r, "_send", side_effect=side_effect):
+            return r.replay(dict(self.PAYLOAD))
+
+    def test_read_timeout_on_mutated_marks_payload_sent(self):
+        res = self._replay([self.OK, TimeoutError("timed out")])
+        self.assertTrue(res.get("skipped"))
+        self.assertTrue(res.get("payload_sent"))
+        self.assertIn("timed out", res["reason"])
+
+    def test_timeout_on_baseline_is_not_sent(self):
+        res = self._replay([TimeoutError("timed out")])
+        self.assertTrue(res.get("skipped"))
+        self.assertFalse(res.get("payload_sent", False))
+
+    def test_connect_failure_on_mutated_is_not_sent(self):
+        import urllib.error
+        for err in (urllib.error.URLError(ConnectionRefusedError("refused")),
+                    urllib.error.URLError(TimeoutError("timed out")),   # connect timeout
+                    ConnectionRefusedError("refused")):
+            with self.subTest(err=repr(err)):
+                res = self._replay([self.OK, err])
+                self.assertTrue(res.get("skipped"))
+                self.assertFalse(res.get("payload_sent", False))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -52,12 +52,18 @@ function sigBadge(sig) {
   return "";
 }
 
+const OOB_NO_HIT_NOTE = "No callback ≠ not vulnerable: the target's outbound network (egress firewall, proxy, internal-only DNS) may block the callback.";
+
 function oobLine(oob) {
   if (!oob) return "";
   if (oob.status === "ran") {
     const col = oob.confirmed ? "#dc2626" : "#6b7280";
+    // 2026-12-05: a token without a hit is NOT proof of safety — the callback needs the target's
+    // outbound network. Same sentence as popup.js OOB_NO_HIT_NOTE.
+    const noHit = (oob.confirmed || 0) < (oob.tokens_polled || 0)
+      ? `<div class="kv" style="margin-top:2px;color:#6b7280">${esc(OOB_NO_HIT_NOTE)}</div>` : "";
     return `<div class="kv" style="margin-top:4px">OOB: <b style="color:${col}">${oob.confirmed} confirmed</b> ` +
-           `/ ${oob.tokens_polled} polled · collector ${esc(oob.collector)} reachable</div>`;
+           `/ ${oob.tokens_polled} polled · collector ${esc(oob.collector)} reachable</div>` + noHit;
   }
   if (oob.status === "collector_unreachable")
     return `<div class="kv" style="margin-top:4px;color:#b45309">OOB: collector unreachable — ${esc(oob.detail || "")}</div>`;
@@ -83,7 +89,8 @@ function oobSourcesHtml(f) {
 }
 
 function oobCanaryTitle(f, a) {
-  if (a.skipped) return "OOB canary — not sent (skipped)";
+  // Bug R (2026-12-05): payload_sent = request reached the target, only the response timed out.
+  if (a.skipped && !a.payload_sent) return "OOB canary — not sent (skipped)";
   if (!f.oob_confirmed) return "This payload calls back out-of-band; no callback was received for this vector's token";
   const n = (f.oob_attempts || []).length;
   return n > 1 ? `A callback was received on this vector's token; ${n} canaries share it, so it may or may not be this one`
@@ -111,7 +118,7 @@ function attemptCmdLabel(a) {
 // canary (then the hit is provably this payload). With 2+ canaries sharing the token the
 // pill stays neutral ("shared token hit") — the collector cannot tell which one fired.
 function oobCanaryPill(f, a) {
-  const hit = f.oob_confirmed && !a.skipped;
+  const hit = f.oob_confirmed && (!a.skipped || a.payload_sent);
   const sole = (f.oob_attempts || []).length === 1;
   let cls = "pill oob-canary", suffix = "";
   if (hit && sole) { cls += " fired"; suffix = " · token hit ✓"; }

@@ -144,9 +144,10 @@ def oob_kind(payload_type: str | None) -> str | None:
 
 def oob_attempt_indices(attempts: list) -> list:
     """Indices (0-based, as in the report's `attempts` list) of the attempts that were
-    actually sent AND carry an OOB canary — the only ones that can have caused a hit."""
+    actually sent AND carry an OOB canary — the only ones that can have caused a hit. A skipped
+    attempt counts when payload_sent is set (Bug R: the response timed out after sending)."""
     return [i for i, a in enumerate(attempts or [])
-            if a.get("oob_canary") and not a.get("skipped")]
+            if a.get("oob_canary") and (not a.get("skipped") or a.get("payload_sent"))]
 
 
 def _oob_attribution(finding: dict) -> str | None:
@@ -169,7 +170,7 @@ def _escalate_on_oob(finding: dict) -> None:
     exec-type. Mixed or lookup-only vectors still prove the sink deserialized attacker input
     -> at least High. Still Suspected (note text says so); nothing is auto-confirmed."""
     types = {a.get("payload_type") for a in finding.get("attempts") or []
-             if not a.get("skipped")}
+             if not a.get("skipped") or a.get("payload_sent")}   # Bug R: sent, response timed out
     exec_t = types & _EXEC_OOB_TYPES
     lookup_t = types & _LOOKUP_OOB_TYPES
     if exec_t and not lookup_t:

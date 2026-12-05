@@ -61,7 +61,20 @@ class ReplayRequest:
 
         try:
             baseline = self._send(url, method, location, name, value=None, request_context=request_context)
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return self._skip_result(payload, f"Request failed: {e}")
+        try:
             mutated = self._send(url, method, location, name, value=raw_payload, request_context=request_context)
+        except TimeoutError as e:
+            # Bug R (2026-12-05): urllib wraps connect/send failures in URLError; a BARE
+            # TimeoutError is raised while waiting for the response, i.e. the payload already
+            # reached the server (e.g. a sink hanging on its own outbound call). Still skipped —
+            # there is no response to compare — but payload_sent lets its OOB token be polled.
+            skipped = self._skip_result(
+                payload, f"Request failed: {e} (no response within {self.timeout}s — the payload "
+                         f"was sent, so an OOB callback can still confirm it)")
+            skipped["payload_sent"] = True
+            return skipped
         except (urllib.error.URLError, OSError, ValueError) as e:
             return self._skip_result(payload, f"Request failed: {e}")
 

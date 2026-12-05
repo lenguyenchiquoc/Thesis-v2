@@ -89,6 +89,7 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                         "oob_canary": oob_kind(mutation.get("type")) is not None,
                         "oob_kind": oob_kind(mutation.get("type")),
                         "skipped": True,
+                        **({"payload_sent": True} if result.get("payload_sent") else {}),
                         "reason": result.get("reason"),
                         "signal": "skipped",
                     })
@@ -129,7 +130,7 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                 "indicators": a.get("indicators") or [],
             } for a in attempts],
         )
-        sent_any = any(not a.get("skipped") for a in attempts)
+        sent_any = any(not a.get("skipped") or a.get("payload_sent") for a in attempts)
         evidence = "dynamic-strong" if any_strong else ("dynamic-weak" if sent_any else "static-only")
         findings.append({
             "url": entry["vector"].get("url"),

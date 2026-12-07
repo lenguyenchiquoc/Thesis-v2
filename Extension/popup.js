@@ -41,6 +41,14 @@ function setCapturing(on, count) {
 
 let lastReport = null;
 
+
+// Run date/time + duration from the server's stats (2026-12-07). Same helper in popup.js and results.js.
+function scanTimeText(s) {
+  if (!s || s.duration_seconds == null) return "";
+  const d = Math.round(s.duration_seconds), m = Math.floor(d / 60), sec = String(d % 60).padStart(2, "0");
+  const start = s.started_at ? new Date(s.started_at).toLocaleString() : "?";
+  return `scanned ${start} · took ${m}m${sec}s`;
+}
 function renderResults(data) {
   lastReport = data;
   const s = data.stats || {};
@@ -62,7 +70,7 @@ function renderResults(data) {
     `Target <b>${data.target || "?"}</b> — ${s.findings} findings, ` +
     `<span style="color:${s.dynamic_strong ? "#dc2626" : "#059669"}">` +
     `${s.dynamic_strong || 0} strong dynamic signal</span>${oobTxt} ` +
-    `<span class="muted">(${s.vectors_scanned} vectors scanned)</span>`;
+    `<span class="muted">(${s.vectors_scanned} vectors scanned${scanTimeText(s) ? " · " + scanTimeText(s) : ""})</span>`;
 
   const box = $("results");
   box.innerHTML = "";

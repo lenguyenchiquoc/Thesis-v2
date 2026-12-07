@@ -126,12 +126,20 @@ function oobCanaryPill(f, a) {
   return ` <span class="${cls}" title="${esc(oobCanaryTitle(f, a))}">OOB canary · ${esc(a.oob_kind)}${suffix}</span>`;
 }
 
+// Run date/time + duration from the server's stats (2026-12-07). Same helper in popup.js and results.js.
+function scanTimeText(s) {
+  if (!s || s.duration_seconds == null) return "";
+  const d = Math.round(s.duration_seconds), m = Math.floor(d / 60), sec = String(d % 60).padStart(2, "0");
+  const start = s.started_at ? new Date(s.started_at).toLocaleString() : "?";
+  return `scanned ${start} · took ${m}m${sec}s`;
+}
+
 function render(data) {
   const s = data.stats || {};
   document.getElementById("sub").innerHTML =
     `Target <b>${esc(data.target)}</b> · ${s.findings} findings · ` +
     `<span style="color:${s.dynamic_strong ? "#dc2626" : "#059669"}">${s.dynamic_strong || 0} with strong dynamic signal</span> · ` +
-    `${s.vectors_scanned} vectors scanned · generated ${new Date().toLocaleString()}` +
+    `${s.vectors_scanned} vectors scanned · ${scanTimeText(s) || `generated ${new Date().toLocaleString()}`}` +
     oobLine(s.oob) +
     (data.disclaimer ? `<div class="kv" style="margin-top:6px">${esc(data.disclaimer)}</div>` : "");
 

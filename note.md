@@ -1,5 +1,291 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+## 2026-12-07 — 📊 Phân tích report `ethicalquoc-report-2026-12-07T06-15-25.json` (lab Apache Commons, SAU khi thêm CC4). Chưa sửa code.
+- Sự kiện: 162 vector → 4 finding (cookie `session` ở `/my-account?id=wiener`, `POST /my-account/change-email`, `/`, `/logout`), tất cả Java "Unknown Gadget", `dynamic-weak`. `mutations_count=11` ⇒ server đã chạy code mới có CC4 (2 attempt CC4 mỗi finding). OOB `ran`, 4 token, `confirmed=0`. Thời gian chạy 170,3 s.
+- Mọi attempt: baseline 200 → mutated 500; control probe cũng 500, similarity 0,94–0,98 ⇒ hạ xuống weak ([replay_request.py:464-471]).
+- Độ dài trang 500 khác nhau theo chain (cùng 1 finding `/my-account`): URLDNS 2589, Spring1 2586, CC6 2565, CB1 2556, CC1 2555, **CC4 2533**. ⇒ trang lỗi có chứa nội dung phụ thuộc payload (có thể là thông điệp exception) — CHƯA kiểm, vì `body_sample` trong report bị cắt ~800 ký tự.
+- ⚠️ Điểm nghi (CHƯA xác minh, CHƯA sửa): marker deser cho control probe kiểm trên `mutated_lower = mutated["body_sample"].lower()` ([replay_request.py:363], [:457]) — `body_sample = raw[:2000]` ([:287], [:297]); trong khi nhánh content-diff đã chuyển sang `body_compare` 20000 (FIX 2026-10-28). Trang 500 ở đây dài 2433–2589 ⇒ ~500 byte cuối KHÔNG được quét marker (`classnotfoundexception`, `objectinputstream`...). Nếu thông điệp exception nằm sau ký tự 2000 thì marker bị bỏ sót. Cần body đầy đủ để biết.
+- OOB = 0 là đúng dự kiến: firewall PortSwigger chặn mọi outbound trừ Burp Collaborator.
+- **XÁC MINH (user: "chạy CLI trong WSL lấy trang 500 đầy đủ")**: script scratchpad `fetch500.py` (WSL python3) gửi lại đúng payload trong report tới `/my-account?id=wiener` của lab, lưu body đầy đủ (`scratchpad/full500/*.html`). Độ dài khớp report từng byte (2589/2565/2555/2586/2556/2533). Thông điệp lỗi nằm ở `<p class=is-warning>` vị trí ~2393–2438, tức **SAU ký tự 2000** ⇒ điểm nghi ở trên là THẬT: marker bị bỏ sót.
+  - URLDNS: `java.lang.ClassCastException: Cannot cast java.util.HashMap to lab.actions.common.serializable.AccessTokenUser` (server đã deserialize xong object do ta chọn rồi mới cast lỗi).
+  - CC6/CC1/Spring1/CB1: `java.lang.ClassNotFoundException: ...` (ví dụ CC6 `org.apache.commons.collections.keyvalue.TiedMapEntry`) ⇒ thư viện tương ứng KHÔNG có; `classnotfoundexception` có trong `DESER_SPECIFIC_MARKERS` nhưng nằm ngoài 2000 ký tự.
+  - CC4: `InstantiateTransformer: Constructor threw an exception` ⇒ class commons-collections4 CÓ trên classpath (không ClassNotFound), chain chạy tới InstantiateTransformer. Có thực thi lệnh hay không: KHÔNG xác định được (OOB bị chặn).
+  - Junk tự gửi (`ethicalquoc-control-not-serialized`) → 500, body chỉ 21 byte "Internal Server Error" (không phải giá trị control probe của tool, nên không so trực tiếp được).
+  - CHƯA sửa code — chờ user quyết.
+
+## 2026-12-07 — ✅ THÊM CommonsCollections4 vào danh sách dự phòng Java (user: "thêm CC4 vào danh sách dự phòng đi").
+- Lý do: lab "Exploiting Java deserialization with Apache Commons" giải bằng CC4 (commons-collections4:4.0); cookie chỉ chứa class của app ⇒ luôn rơi vào fallback "Unknown Gadget", mà fallback cũ không có CC4 (CC4 chỉ nằm trong nhóm từ khoá `JAVA_CHAIN_MAP`). Không tìm thấy ghi chép nào giải thích vì sao CC4 bị bỏ ra từ đầu.
+- `Analyze/payloadMutation.py` `_resolve_chains()` fallback: `[CC6, CC1, Spring1, CB1]` → `[CC6, CC1, Spring1, CB1, CC4]` (CC4 đặt CUỐI để chỉ số attempt cũ không đổi). Mỗi vector Java "Unknown Gadget": 9 → **11** payload (URLDNS + 5 chain × nslookup/curl). Nhánh có từ khoá gadget không đổi.
+- Test: thêm `test_unknown_gadget_escalation_includes_commons_collections4` (viết trước, fail trên code cũ); sửa 2 test cũ (8→10, 9→11, danh sách chain). Windows 317 OK (skip 1), WSL 317 OK (skip 2); eval TP=34 FP=9 F1=0.883, type 7/7; pair `pairs_CC4_after.json` == `pairs_TIME_after.json` IDENTICAL trên Windows (Windows không có Java ⇒ payload Java = 0, không thấy thay đổi). Kiểm trong WSL: `pair4` (Java) `--no-replay --dump-stages` ⇒ cả 6 vector Java đủ 11 payload, có 2 × `CommonsCollections4`.
+- Bảng chain trong mục thesis (dòng "ysoserial (Java)": "không khớp → CC6, CC1, Spring1, CB1") giờ phải đọc là "… CB1, CC4".
+- Còn hạn chế: OOB vẫn không về được từ lab PortSwigger (firewall). Cần restart server WSL để extension dùng code mới.
+
+## 2026-12-07 — Report extension 05-15-50 (lab "Exploiting Java deserialization with Apache Commons", `0a58001b…`). KHÔNG SỬA CODE.
+- 11:53:05 → 11:55:50, `duration_seconds` 164.2. 162 vector, 4 finding (cookie `session` Java `AccessTokenUser` ở `/`, `/my-account?id=wiener`, `/logout`, POST change-email), mỗi cái 9 payload (URLDNS + CC6/CC1/Spring1/CB1 × nslookup/curl), tất cả `dynamic-weak`, OOB 4 polled / 0 confirmed, 0 attempt skipped.
+- Mọi payload → 500, control probe giống 0.94–0.98 ⇒ hạ weak (đúng thiết kế).
+- Vì sao không strong — CẢ HAI ĐÃ GHI TỪ TRƯỚC, không phải bug mới:
+  1. Lời giải lab cần ysoserial **CommonsCollections4**; fallback "Unknown Gadget" `payloadMutation.py:125` chỉ gửi CC6/CC1/Spring1/CB1 (đã ghi ở mục "Đối chiếu mô tả lab").
+  2. Lab PortSwigger chặn kết nối ra ngoài trừ Burp Collaborator ⇒ OOB về `oob.ethicquocthesis.id.vn` không thể hit (đã ghi "OOB 0 ở mọi lab PortSwigger").
+
+## 2026-12-07 — r5.json (extension) + `D:/Download/r5.har` (DevTools), lab "Arbitrary object injection in PHP". KHÔNG SỬA CODE.
+- Extension: 184 vector, 5 finding, tất cả `dynamic-weak`, OOB 5 polled / 0 confirmed. **Có thời gian chạy**: 08:42:52 → 08:50:36, `duration_seconds` 464.1 (≈7m44s) ⇒ server đã restart với code mới.
+- CLI `run --no-replay` trên r5.har: 202 vector, 6 finding. Diff:
+  - CLI thêm `GET /academyLabHeader` header `Cookie` (×5): đây là WebSocket (HAR status 101, 7 entry). Extension bỏ URL không phải http(s) (`background.js` `!/^https?:/i.test(r.url)`) ⇒ đã biết, không phải bug.
+  - `mutations_count` 26 vs 10: Windows không có phpggc (đã biết).
+  - Chạy lại CLI trong WSL (`python3 main.py run --har /mnt/d/Download/r5.har --no-replay`, 47.8s): 202 vector, 6 finding, **mutations_count = 26 cả 6** ⇒ khớp extension; xác nhận 10 là do thiếu phpggc trên Windows.
+  - 5 finding còn lại khớp (`/my-account?id=wiener`, change-email, `/`, `/product?productId=1`, `/logout`).
+  - Vector: bỏ 7 entry 101 thì CLI = 182; extension = 184 ⇒ lệch +2 phía extension, CHƯA root-cause (2 file là 2 lần capture khác nhau: DevTools vs extension; không có HAR của extension).
+- Lab này cần gadget tự viết (`CustomTemplate`, lấy từ source backup) ⇒ đúng giới hạn đã ghi (PAIR3): tool chỉ báo vị trí nghi ngờ (cookie session PHP), không kỳ vọng strong.
+
+## 2026-12-07 — ✅ THÊM: report có ngày giờ + thời gian chạy (user: "thêm report có thời gian chạy và ngày giờ đi").
+- `Server/serve.py` `run_pipeline`: `stats` có thêm `started_at`, `finished_at` (giờ máy, ISO kèm múi giờ, vd `2026-12-07T08:26:06+07:00`) và `duration_seconds` (đo bằng `time.monotonic()`). CLI và extension dùng chung hàm này ⇒ cả hai report đều có.
+- `main.py` (CLI `run`): in thêm dòng `[+] Started … | finished … | duration XmYYs (Ns)`.
+- Extension: hàm `scanTimeText(s)` giống nhau ở `popup.js` và `results.js` ⇒ popup hiện `· scanned <giờ bắt đầu> · took XmYYs`; trang results thay chữ "generated <giờ mở trang>" bằng giờ quét thật + thời gian chạy (report cũ không có field thì vẫn hiện "generated" như trước).
+- Lưu ý: server trong WSL phải **restart** (`python3 main.py serve`) và extension phải **reload** thì mới thấy.
+- Test mới `TestCase/test_run_timing.py`. Windows 316 OK (skip 1), WSL 316 OK (skip 2); eval TP=34 FP=9 F1=0.883, type 7/7; pair `pairs_TIME_after.json` == `pairs_REDIR_after.json` IDENTICAL.
+
+## 2026-12-06 — ❌ BỎ việc đóng gói (user: "bỏ cái đóng gói đó đi, setup bình thường là đủ rồi").
+- Không push Docker image, không làm zip phát hành, không làm lệnh global `ethicalquoc`. Kế hoạch 2026-11-19 huỷ.
+- Giữ nguyên cách cài hiện có: `Dockerfile`, `setup.ps1`, `setup-wsl.sh`, README.
+
+## 2026-12-06 — ❌ GỠ tính năng server lưu HAR (user: "bỏ cái lưu file har bạn mới làm đi").
+- `Server/serve.py`: xoá `import os`, import `default_output_path`, `RESULTS_DIR`, hàm `save_received_har`, và 3 dòng gọi trong `do_POST` ⇒ về đúng như trước khi thêm.
+- Xoá `TestCase/test_serve_har_save.py`.
+- Test: Windows 315 OK (skip 1), WSL 315 OK (skip 2) (= 318 − 3 test đã xoá); eval TP=34 FP=9 F1=0.883, type 7/7; pair `pairs_REVERT_after.json` == `pairs_REDIR_after.json` IDENTICAL. Lý do user không thấy HAR: server pid 389 chưa restart nên chưa từng chạy code này.
+- Hệ quả: chênh 257/260 vs 254 vector (extension vs CLI) vẫn không root-cause được.
+
+## 2026-12-06 — Kết quả job lab `0a420011…` (report 14:49:34Z, user wiener). KHÔNG SỬA CODE.
+- stats: vectors_scanned 257, after_filter 8, findings 8, **dynamic_strong 0**, tất cả `dynamic-weak`; OOB polled 8 token, confirmed 0.
+- Theo vector (baseline status/length ×số attempt; mutated status):
+  - GET `/my-account/` 200/4053 → 500. GET `/post?postId=10` 200/8161 → 500. GET `/` 200/8491 → 500.
+  - GET `/my-account?id=wiener` 200/3271 → 500. POST `/my-account/change-email` 200/3271 → 500 (cùng 3271 vì urllib theo 302 sang `/my-account?id=wiener`).
+  - POST `/my-account/avatar` 400/24 "No user param supplied" → 500 (body multipart không được replay, như r3).
+  - GET `/avatar?avatar=wiener` 404/11 → 404, không có indicator.
+  - POST `/my-account/delete` 500/2943 → 500 (độ dài error page đổi theo giá trị chèn: đổi username ~2670, đổi access_token ~2920 = giới hạn oracle đã ghi, không phải bug mới).
+- Thứ tự finding = thứ tự replay (cả 8 đều weak, sort ổn định) ⇒ avatar đã 404 TRƯỚC khi replay tới delete; HAR có POST `/my-account/delete` ⇒ wiener rất có thể đã bị user xoá lúc duyệt (giống r3). Chưa kiểm trực tiếp.
+- 4/208 attempt bị skip do lỗi mạng: connection reset (my-account/ idx11; avatar idx24), TLS handshake timeout (`my-account?id=wiener` idx7; change-email idx23) ⇒ khớp mạng chậm/VPN, chưa chứng minh.
+- 1 indicator "Time-based: 10.98s slower" ở postId=10, Symfony OOB (idx25): chỉ 1 mẫu, giữa lúc mạng có timeout ⇒ không đủ để coi là tín hiệu; vẫn chỉ weak.
+- Chưa diff CLI được: server pid 389 khởi động 20:16, `serve.py` sửa 21:06 ⇒ không lưu HAR. 257 (lần này) vs 260 (r3) vẫn chưa root-cause.
+
+## 2026-12-06 — Job lab `0a420011…` ~1800s: vẫn chạy. User vừa bật VPN. KHÔNG SỬA CODE.
+- Đo trong 60s (21:48 giờ WSL): pid 389 mở **52 kết nối mới** tới PortSwigger (23 tới `34.246.129.62`, 29 tới `79.125.84.16`) ⇒ ~1.15s/request, vẫn tiến triển.
+- Server không log tiến độ replay ⇒ không biết còn bao nhiêu request.
+- VPN có thể làm chậm thêm, vì mỗi request mở kết nối TLS mới đi vòng qua VPN. CHƯA đo so sánh bật/tắt VPN.
+
+## 2026-12-06 — ⚠️ ĐÍNH CHÍNH mục dưới: mình đã kiểm nhầm instance.
+- Job này quét lab **`0a420011…`**, không phải `0a540077…` (instance của r3).
+- `0a420011…` **còn sống**: 200 ×3, connect 0.46–1.25s, total 1.3–2.0s/request.
+- Server vẫn có kết nối ESTAB tới lab ⇒ job đang chạy bình thường, chỉ chậm.
+- Ước lượng (chưa đo): ~8–9 vector × 26 mutation × 2 request ≈ 420–470 request × 1.3–2s ≈ 550–950s; cộng phpggc trong WSL (~165s) và các lần timeout 10s ⇒ cỡ 1290s là hợp lý, không phải treo.
+- Kết luận "lab chết" ở mục dưới chỉ đúng cho `0a540077…`.
+
+## 2026-12-06 — Job extension mới chạy ~1290s: lab đã chết (504). KHÔNG SỬA CODE.
+- Server WSL vẫn là pid 389 (chạy từ ~1h22' trước) ⇒ **chưa restart sau khi thêm lưu HAR** ⇒ không có file `extension_*.har` nào.
+- `ss`: kết nối tới `79.125.84.16:443` (IP front PortSwigger, dùng chung cho nhiều lab) nằm ở SYN-SENT vài giây rồi mới ESTAB.
+- curl instance `0a540077…`: **504** ×3, connect ~5s, total ~6s. Ping 100% loss (có thể chỉ do ICMP bị chặn).
+- ⇒ Mỗi request tốn ~6s hoặc timeout 10s, nên job kéo dài. Lab instance đã hết hạn / chết.
+- Chưa biết job đang quét đúng instance nào, vì server không log URL.
+
+## 2026-12-06 — ✅ THÊM: server lưu HAR nhận từ extension. User: "cho server lưu HAR nhận từ extension đi".
+- **Lý do**: r3 lệch 260 (extension) vs 254 (HAR DevTools) vector, không root-cause được vì HAR extension chỉ nằm trong RAM.
+- **Sửa** [serve.py](Server/serve.py):
+  - hàm mới `save_received_har(har, job_id)`, gọi trong `do_POST /scan` ngay sau khi tạo `job_id`;
+  - ghi `results/<ddmmyyyy>/extension_<job8>_<HHMMSS>.har`, đường dẫn tính theo thư mục project (`RESULTS_DIR`), dùng lại `default_output_path` ([save_output.py](Output/save_output.py));
+  - in log `job <id>: received HAR saved to …`;
+  - lỗi ghi file ⇒ chỉ in cảnh báo, scan vẫn chạy.
+- KHÔNG đổi `run_pipeline`, extension (`background.js`/`popup.js`/`results.js`) hay format response.
+- ⚠️ File HAR chứa cookie/session thật + dữ liệu form (vd email ở change-email) ⇒ chỉ nằm trên máy local, như HAR DevTools.
+- **Test**: [test_serve_har_save.py](TestCase/test_serve_har_save.py), 3 test:
+  - ghi đúng nội dung + vị trí;
+  - lỗi ghi không làm hỏng;
+  - POST `/scan` thật trả `job_id` + đúng 1 file `.har` mang `job_id[:8]`.
+- **Kết quả kiểm tra**:
+  - Suite Windows **318 OK** (skip 1), WSL **318 OK** (skip 2).
+  - Eval không đổi (TP=34 FP=9 F1=0.883, type 7/7).
+  - Pair `pairs_HARSAVE_after.json` == `pairs_REDIR_after.json` **IDENTICAL** (41).
+- **Dùng**: sau khi extension quét xong, chạy `python main.py run --har results/<ngày>/extension_<job8>_*.har --no-replay` rồi diff với report extension.
+- Server đang chạy trong WSL phải **restart** (`python3 main.py serve`) mới có hiệu lực. Extension không cần reload.
+
+## 2026-12-06 — `D:/Download/r3.har` (DevTools, 96 entry, 13:33:26–13:34:41 UTC) đối chiếu `r3.json`. KHÔNG SỬA CODE.
+- Timeline HAR:
+  - login wiener (200, sai mật khẩu?), rồi login gregg (302);
+  - change-email (302), avatar (302), `/`, `/post?postId=3`;
+  - **`POST /my-account/delete` 302 lúc 13:34:40 ⇒ user tự xoá gregg TRƯỚC khi quét.**
+- Giải thích các baseline lạ trong r3.json (replay chạy sau khi gregg đã bị xoá):
+  - `/avatar?avatar=gregg`: HAR 200 (66420 B), replay 404. Khớp với chuyện lab xoá file avatar khi xoá user.
+  - `/my-account?id=gregg`: HAR ~4216–4231 B, replay 3270 B. `/my-account/`: HAR 4150 B, replay 4049 B. ⇒ trang đã khác.
+  - `/` (8570) và `/post?postId=3` (7787) không đổi.
+  - `delete` 500 ở mọi baseline: xoá user không còn tồn tại. Đây là SUY LUẬN, không thấy body lỗi.
+- `POST /my-account/avatar` trong HAR DevTools **không có `postData`** ⇒ replay gửi không có body ⇒ 400 "No user param supplied". Extension rất có thể cũng không có body, nhưng không có HAR extension để kiểm.
+- CLI `run --no-replay` (Windows, không có phpggc): 276 vector, 9 sau lọc, 9 finding. Output ở scratchpad `r3_cli.json`.
+  - = 8 finding của extension + `wss /academyLabHeader` header Cookie (101 websocket, đã biết).
+  - type/confidence/severity/exploit/probe/occurrences khớp 8/8.
+  - `mutations_count` 10 vs 26: Windows thiếu phpggc nên mất 16 gadget, do môi trường.
+- ⚠️ CHƯA giải thích: bỏ entry 101 thì HarLoader ra **254** vector, extension ra **260** (+6).
+  - Server không lưu HAR nhận từ extension ([serve.py](Server/serve.py) không ghi file) ⇒ không root-cause được.
+  - Giả thuyết: khung thời gian Start/Complete của extension khác lúc ghi DevTools.
+
+## 2026-12-06 — `r3.json` (user upload, extension) = report của job `0b23582a…` (gregg). KHÔNG SỬA CODE.
+- stats khớp job: 260 / 8 / 8 / strong 0; OOB ran, 8 token, confirmed 0.
+- Thứ tự finding trong report = thứ tự replay: sort ở [serve.py:169](Server/serve.py#L169) ổn định, và 8 finding cùng key (dynamic-weak, PHP).
+  - Thứ tự: `/my-account?id=gregg`, `/my-account/`, `POST /avatar`, `/`, `POST /delete`, `POST /change-email`, `/post?postId=3`, `/avatar?avatar=gregg`.
+- Baseline (cookie gốc) theo từng endpoint:
+  - `POST /my-account/avatar`: 400 `"No user param supplied"`. CHƯA rõ nguyên nhân; nghi body multipart (có file) không vào được HAR extension, cần HAR để kiểm.
+  - `POST /my-account/delete`: **500 (2951 B) ở cả 26 attempt**.
+  - `POST /my-account/change-email`: 200/3270, cùng độ dài trang my-account ⇒ urllib đã đi theo 302.
+  - `/avatar?avatar=gregg`: 404 ở mọi attempt; indicators rỗng nhưng evidence vẫn `dynamic-weak`. Đây là đúng định nghĩa, vì payload đã được gửi ([serve.py:133-134](Server/serve.py#L133)).
+- **Quan sát mới (chưa sửa)**: trang lỗi 500 dài thêm đúng bằng độ dài giá trị đã chèn.
+  - Đổi username `administrator/admin/root/superuser` (13/5/4/9 ký tự) cho 2679/2671/2670/2675 B; chênh lệch 8/1/5, khớp đúng chênh lệch số ký tự.
+  - Đổi token theo cùng 4 giá trị cho 2928/2920/2919/2924 B, cũng khớp.
+  - Gadget luôn ra 2666 B.
+  - ⇒ Khả năng server in lại giá trị field sau khi unserialize vào thông báo lỗi. CHƯA xác minh: `body_sample` bị cắt ở phần header, không thấy câu lỗi.
+  - Control probe vẫn hạ xuống weak (similarity 0.95–0.99). Giới hạn của oracle so độ tương đồng, nêu trong Threats; không sửa vì đang freeze.
+- Skipped 4 attempt do timeout (`_ssl.c:1063 handshake timed out` ×1, `timed out` ×3). Mỗi lần tốn tối đa 10s, góp phần làm job lâu.
+- OOB 0/8: các lab chặn kết nối ra ngoài, trừ Burp Collaborator (như các lần trước).
+
+## 2026-12-06 — Scan extension job `0b23582a…` (lab 3, user gregg) chạy ~1078s; ✅ fix redirect CÓ hiệu lực trên Chrome thật. KHÔNG SỬA CODE.
+- Kiểm tra lúc đang chạy: server trong WSL (`python3 main.py serve`, pid 389) CPU ~0.2%, không có tiến trình php/java con. Có kết nối TLS tới `79.125.84.16:443` (ec2 eu-west-1, lab PortSwigger), port nguồn đổi liên tục ⇒ đang gửi request, không treo. RTT ~185 ms, mỗi request 1 kết nối TLS mới (`urllib.request.urlopen`, [replay_request.py:280](Replay/replay_request.py#L280)).
+- Kết quả job: vectors_scanned=260, after_filter=8, findings=8, strong=0, OOB 8 token / 0 confirmed. **Có `POST /my-account/change-email`, `/avatar`, `/delete`** ⇒ entry 302 đã vào HAR của extension (lần r2 trước không có ⇒ khả năng lần đó extension chưa Reload).
+- Vì sao lâu (ƯỚC LƯỢNG, chưa đo từng bước): mỗi attempt gửi baseline + mutated ([replay_request.py:63,67](Replay/replay_request.py#L63)), control cache theo key ([:125-132](Replay/replay_request.py#L125)) ⇒ ≈ 8 vector × 26 mutation × 2 ≈ 416 request tới server ở Ireland; + phpggc ≈ 16 lần/vector × 8 ≈ 128 lần × ~1.3s (WSL /mnt/d, đã ghi trước) ≈ 165s; + `oob_wait_seconds`=6. Không phải bug.
+- ⚠️ Replay đã gửi `POST /my-account/delete` (cookie gregg) nhiều lần ⇒ gregg nhiều khả năng đã bị xoá trên instance này.
+
+## 2026-12-06 — `r2.json` (user upload, extension) lab 3 instance `0a540077…` (curl 200 lúc đọc). KHÔNG SỬA CODE.
+- stats: vectors_scanned=128, after_filter=5, findings=5, strong=0, OOB ran 5 token / 0 confirmed (firewall PortSwigger, như cũ).
+- 5 finding đều **GET** cookie `session` (`User` wiener): `/my-account?id=wiener` (occ 3), `/avatar?avatar=wiener` (occ 2, baseline 404 cả 2 phía), `/post?postId=3`, `/my-account/`, `/` (occ 2). Tất cả `dynamic-weak` (control probe 500 giống mutated ⇒ hạ cấp).
+- **KHÔNG có POST nào** (change-email / avatar / delete). Theo [har_loader.py:141](Scanner/har_loader.py#L141) dedup key gồm `method`+`url` ⇒ nếu HAR có POST mang cookie thì phải ra vector riêng ⇒ HAR lần này không chứa POST mang cookie serialize.
+- **Cập nhật — có `D:/Download/r2.har` (DevTools, 89 entry, capture 13:17 UTC = 20:17 VN, sau khi sửa background.js lúc 15:28):**
+  - HAR có 5 request 302: `GET /my-account`, `POST /login` (2 cái này cookie chưa serialize), `POST /my-account/change-email`, `/avatar`, `/delete` (3 cái này cookie = `O:4:"User"…` wiener).
+  - CLI `run --no-replay` (không replay vì HAR có `POST /my-account/delete`): 9 finding = 5 GET giống extension + 3 POST trên + `GET /academyLabHeader` (101 websocket — CDP không bắn `requestWillBeSent` cho websocket nên extension không thấy được; không phải bug redirect).
+  - Ước lượng `vectors_scanned` bằng HarLoader trên các biến thể HAR (bỏ static, bỏ 101): giữ 302 = 236; bỏ 302 = 122; giữ 302 nhưng mất cookie = 231. Extension = 128 ⇒ khớp "bỏ 302" ⇒ HAR extension **không có entry 302 nào** (hành vi giống code cũ).
+  - Chưa xác định được: extension đã Reload chưa / Chrome có load đúng thư mục `Extension/` không. Hỏi user.
+- (cũ) CHƯA kết luận fix redirect đúng/sai: không có `r2.har` (D:/Download chỉ có re1.har mới nhất) và không biết user đã reload extension + thao tác change-email/avatar/delete chưa. Cần HAR để chạy CLI và diff.
+
+## 2026-12-06 — ✅ FIX: extension không còn mất request bị redirect (302/301). User: "ok sửa đi".
+- **Sửa** [background.js](Extension/background.js), handler `Network.requestWillBeSent`:
+  - khi `params.redirectResponse` có và đã có entry cùng `requestId` ⇒ chuyển entry cũ sang key `<requestId>:redirect<n>`;
+  - gán `response.status = redirectResponse.status`, lưu `cdpRequestId`;
+  - chuyển luôn `extraHeaders[requestId]` (Cookie) sang key mới; rồi mới ghi chặng sau như cũ.
+- `buildHar` gọi `Network.getRequestPostData` bằng `e.cdpRequestId || requestId`; `startCapture` reset `redirectSeq = 0`.
+- Cách làm theo DevTools `NetworkManager.ts` `appendRedirect()` (giữ chặng trước thành request riêng, cùng requestId).
+- **Test**:
+  - giả lập chrome API (scratchpad `redirect_test.js`): GET 200 + POST 302→GET 200 + chuỗi 2 chặng GET 302→301→200.
+    - Code mới: 6/6 entry, POST giữ cookie `BBB` + body `csrf=x`, status 302/301 đúng.
+    - Code cũ: 3 entry, mất POST + 2 chặng ⇒ test bắt đúng bug.
+  - `node --check` OK.
+  - Suite Windows **315 OK** (skip 1), WSL **315 OK** (skip 2).
+  - Eval không đổi (TP=34 FP=9 F1=0.883).
+  - Pair regression `pairs_REDIR_after.json` == `pairs_R_after.json` IDENTICAL (41) — Python không đổi.
+- **Chưa verify live trong Chrome**: cần Reload extension (chrome://extensions) rồi quét lại 1 lab có form 302 (PortSwigger lab 3).
+  - Kỳ vọng report có thêm `POST /my-account/change-email`, `/my-account/avatar`, `/my-account/delete`.
+- Ghi chú: thứ tự entry trong HAR theo thứ tự key object (id số trước, key `:redirectN` sau), không theo thời gian — giữ nguyên `startedDateTime`; không đổi trong fix này.
+
+## 2026-12-06 — 🐞 XÁC NHẬN: extension bỏ mất request bị redirect (302). Bằng chứng `D:/Download/re1.har` vs `re1.json`. CHƯA SỬA, chờ user.
+- HAR có 5 request trả 302: `GET /my-account`, `POST /login`, `POST /my-account/change-email`, `POST /my-account/avatar`, **`POST /my-account/delete`** (đúng sink của lời giải lab).
+  - Report extension `re1.json` có đúng 4 finding, toàn request 200; **không có request 302 nào**.
+- CLI `--no-replay` trên cùng HAR: 8 finding, gồm đủ `change-email`, `avatar`, `delete` (+ `wss` header Cookie).
+  - Output: scratchpad `re1_cli.json`.
+- **Cơ chế**:
+  - DevTools frontend `NetworkManager.ts`, hàm `requestWillBeSent`: khi có `redirectResponse` thì gọi `appendRedirect(requestId, …)` và tạo request mới **cùng `requestId`** ⇒ Chrome dùng lại requestId cho chặng sau redirect.
+  - [background.js:40-48](Extension/background.js#L40) ghi `d.requests[params.requestId] = {…}` mỗi lần, không xét `redirectResponse` ⇒ GET chặng sau ghi đè POST 302 gốc.
+  - Ruby `change-email` trả 500 (không redirect) thì extension CÓ ⇒ khớp cơ chế.
+- **Phụ**: HAR `GET /avatar?avatar=wiener` = 200 (08:06:27, 08:06:30); replay của extension baseline = 404 "Not Found".
+  - User đã `POST /my-account/delete` lúc 08:06:33, trước khi quét ⇒ khớp với việc xoá tài khoản xoá luôn avatar (chưa kiểm trực tiếp).
+
+## 2026-12-06 — `re1.json` (user upload, extension): lab 3 "Using application functionality" chạy lại trên instance mới `0abb0013…` (còn sống, curl 200). KHÔNG SỬA CODE.
+- 108 vector, 4 finding (`/`, `/my-account?id=wiener`, `/my-account/`, `/avatar?avatar=wiener`), 0 strong, OOB 0/4.
+- `/avatar?avatar=wiener`: baseline **404 "Not Found" (11 byte)** và cả 26 attempt cũng 404/11 ⇒ không có tín hiệu nào.
+- 3 trang còn lại: 200 → 500, độ dài trùng lần trước:
+  - đổi username: 2679 / 2671 / 2670 / 2675;
+  - đổi token: 2929 / 2921 / 2920 / 2925;
+  - `i:0`: 2917;
+  - gadget: 2666.
+  - Control giống 0.95–0.99 ⇒ hạ weak.
+- Vẫn không có `POST /my-account/delete` / `change-email` / `avatar` trong report — chưa có HAR đi kèm nên không biết lượt này user có thao tác các nút đó không.
+
+## 2026-12-06 — CLI (`--no-replay`) trên 9 HAR PortSwigger so với output extension + đối chiếu mô tả lab chính thức. KHÔNG SỬA CODE.
+- **Lab đã chết** lúc chạy (curl: 7× 504, 2× không kết nối) ⇒ CLI chỉ so được phần tĩnh; phần replay/OOB không tái tạo được.
+  - Output CLI: scratchpad `ps1206/*.json`.
+- **Finding chung CLI ∩ extension**: khớp 100% type / exploit_type / severity / confidence / probe, và số mutation = số attempt extension (9/26/17/3).
+- **CLI có thêm, extension không có**, cả 9 lab:
+  - (a) `GET wss://…/academyLabHeader` header Cookie — bản sao đã biết;
+  - (b) **mọi request có response 302**: `GET /logout`, `POST /my-account/change-email`, `POST /my-account/avatar`, `POST /my-account/delete`.
+  - Đối chứng: Ruby `change-email` trả **500** (không redirect) ⇒ extension CÓ bắt; PHAR `avatar` 400 không mang serialize.
+- 🐞 **NGHI BUG extension (chưa xác minh cơ chế, CHƯA SỬA, chờ user)**: [background.js:40-48](Extension/background.js#L40) lưu `d.requests[params.requestId] = {...}` ở mỗi `Network.requestWillBeSent`, không xử lý `redirectResponse`.
+  - Nếu CDP dùng lại cùng requestId cho chặng sau redirect thì request gốc (POST 302) bị GET sau đè mất.
+  - Tài liệu CDP tìm được chỉ nói event có `redirectResponse`, chưa thấy câu khẳng định giữ requestId ⇒ cần test thực tế.
+  - Hệ quả trên lab 3: `POST /my-account/delete` (đúng endpoint sink của lời giải) không vào report extension.
+- **Đối chiếu mô tả lab** (đọc 9 trang lab PortSwigger):
+  - Lab 1 lời giải `admin b:0→b:1` = `flip_boolean` (strong) ✔.
+  - Lab 2 lời giải `administrator` + `access_token i:0` = `type_juggle_privesc` (strong) ✔.
+  - Lab 3 lời giải: đổi `avatar_link` → `/home/carlos/morale.txt` + `POST /my-account/delete`. Tool không có mutation chỉ đổi `avatar_link`.
+  - Apache Commons lời giải: ysoserial **CommonsCollections4** (cần commons-collections4:4.0 theo README ysoserial). Fallback "Unknown Gadget" [payloadMutation.py:125](Analyze/payloadMutation.py#L125) gửi CC6/CC1/Spring1/CB1 — **không có CC4** (CC4 chỉ có trong nhóm keyword CommonsCollections/TemplatesImpl :42-50).
+  - PHP pre-built: cookie ký HMAC, cần SECRET_KEY lộ ở phpinfo + phpggc Symfony/RCE4 ⇒ tool không ký lại được ⇒ 500 đồng nhất là đúng.
+  - Ruby: chain vakzz "Universal Deserialisation Gadget" (devcraft.io).
+  - Java custom: SQLi qua `ProductTemplate.readObject()`, cần source `/backup`.
+  - PHP custom: `CustomTemplate`/`DefaultMap` từ source backup.
+  - PHAR: upload ảnh PHAR-JPG + `phar://`, không qua cookie ⇒ 0 finding đúng.
+
+## 2026-12-06 — So 6 lab PortSwigger mới với report cũ (ánh xạ bằng `<title>` trong HAR cũ). KHÔNG SỬA CODE.
+- **Ánh xạ** (đọc `<title>` trong HAR `results/pairN`):
+  - pair3 = Arbitrary object injection (không có trong đợt mới);
+  - pair4 = Java Apache Commons;
+  - pair5 = PHP pre-built gadget chain (cookie JSON `{"token":…,"sig_hmac_sha1"}`);
+  - pair6 = Ruby documented gadget;
+  - pair7 = Java custom gadget. `pairr7-7.json` cùng URL `productId=PROD2` với lab Java custom.
+  - download/download2 = lab 1/2; download3/4 = Apache Commons.
+  - **Chưa có report cũ** cho PHP custom gadget và PHAR.
+- **Java Apache Commons** (pair4 vs mới) và **Java custom** (pair7/pairr7 vs mới): cả hai 0 strong.
+  - Độ dài 500 theo chain **trùng từng byte**. Apache: / URLDNS 2491, CC6 2467, CC1 2457, Spring1 2488. Custom: / 2509/2485/2475/2506.
+  - Mới thêm CommonsBeanutils1 (Apache / 2458, custom / 2476).
+- **PHP pre-built** (pair5 vs mới): 0 strong. Mọi attempt cũ và mới cùng 1 độ dài (/ 2590, các trang khác 2688).
+  - Severity Medium→High, exploit "String Manipulation"→"Identity Spoofing" (fix A1 + FIX #2).
+  - Mới thêm 16 phpggc, cùng độ dài.
+- **Ruby** (pair6 vs mới): 0 strong.
+  - Cũ 3× `Marshal.dump helper` (2658/2662/2664); mới 1 helper (2662) + 2 GHSL detection (2755, 3654). Medium→High.
+  - `change-email` baseline 500/21 ở cả hai.
+- ⇒ Không thay đổi hành vi ở lab nào; khác biệt chỉ là payload bổ sung về sau + nhãn severity/exploit_type đã sửa có chủ đích.
+
+## 2026-12-06 — Đọc thêm 6 lab PortSwigger (6-12-portswigger, extension). KHÔNG SỬA CODE.
+- **Kết quả**: tất cả dynamic-weak, 0 strong, OOB 0.
+  - Java Apache Commons 3 finding; Java custom gadget 3; PHP pre-built gadget 4; PHP custom gadget 3; Ruby documented gadget 4; PHAR **0 finding** (111 vector, `no_canaries`).
+- **OOB 0 ở mọi lab PortSwigger**: trang lab chính thức ([Blind SSRF OOB](https://portswigger.net/web-security/ssrf/blind/lab-out-of-band-detection)) ghi firewall chặn tương tác giữa lab và hệ thống ngoài tuỳ ý, phải dùng Burp Collaborator public.
+  - ⇒ collector VPS của mình không nhận được callback trên lab PortSwigger; đây là giới hạn môi trường, không chứng minh lab an toàn.
+- **Mọi attempt → 500, control junk cũng 500 (sim 0.80–1.00) ⇒ hạ weak** theo [replay_request.py:456-473](Replay/replay_request.py#L456).
+- **PHP pre-built gadget**: cookie HAR = JSON `{"token":"<base64 serialize>","sig_hmac_sha1":...}` (đã đọc trong HAR).
+  - 26 attempt đều đúng 1 độ dài (2590 ở `/`, 2688 ở 3 trang còn lại), control sim 1.00 — khớp với việc server từ chối mọi cookie sai chữ ký trước khi deserialize.
+- **PHAR**: cookie `session` trong HAR là chuỗi ngẫu nhiên 32 ký tự (vd `vmkeSGZs…`), không phải dữ liệu serialize ⇒ 0 vector qua gate là đúng; lab này khai thác qua upload file + `phar://`, không qua cookie.
+- **Java (2 lab)**: cookie `rO0AB…` `AccessTokenUser`. Tool gửi URLDNS, CommonsCollections6/1, Spring1, CommonsBeanutils1 → 500, độ dài khác nhau theo chain (vd `/`: 2509/2485/2475/2506/2476).
+  - Report chỉ lưu 800 ký tự đầu nên không xem được nội dung trang lỗi — chưa kiểm vì sao độ dài khác.
+- **Ruby**: Marshal helper + 2 chain GHSL detection → 500 (2662/2755/3654). `POST /my-account/change-email` baseline đã 500 (21 byte).
+
+## 2026-12-06 — So lab PortSwigger 1, 2 (6-12) với report cũ pair1-1 / pair2-2 + chạy pair regression. KHÔNG SỬA CODE.
+- Ánh xạ (note ~1942): PAIR1 = "Modifying serialized objects" (boolean), PAIR2 = "Modifying serialized data types" (type-juggle).
+- **Lab 1** cũ `pair1-1.json` 5 finding / 5 strong, mỗi finding 1 attempt (`flip_boolean`).
+  - Mới: 3 finding (dedup, occ 3/1/2) / 3 strong, 17 attempt (+16 phpggc, nhờ fix A2 về sau).
+  - `flip_boolean` cũ và mới đều **+69 byte** ở cả 3 trang (cũ 3307→3376, 3963→4032, 10748→10817; mới 3315→3384, 4304→4373, 10763→10832).
+  - Gadget mới: −167 byte ở /my-account, −6 byte ở /product và / — đều strong (không có số liệu cũ vì khi đó phpggc chưa chạy).
+- **Lab 2** cũ `pair2-2.json` 5/5 strong (Medium, "String Manipulation"); mới 3/3 strong (High, "Identity Spoofing" — fix A1 floor High + FIX #2, note ~1128/1944).
+  - Cùng mẫu: 8 `modify_string` → 500 weak (độ dài trang 500 trùng cũ đến từng byte: 2847/2563/2562/2567/2821/2813/2812/2817 ở /my-account);
+    `type_juggle` +69 (cũ 3313→3382, mới 3324→3393); `type_juggle_privesc` cũ 3313→3239, mới 3324→3239.
+  - Mới thêm 16 phpggc → 500 weak.
+- **Pair regression** (`pair_regress.py`, offline):
+  - Windows: 41/41 finding **giống hệt** `pairs_R_after.json` (mọi field kể cả mutations_count).
+  - WSL: chỉ `mutations_count` khác (vd PHP 1→17) do WSL có php/java/ruby — môi trường, không phải hồi quy.
+  - So baseline `pairN-N.json`: 0 missing; added = 3 vector đã biết/pair (wss header Cookie, change-email, logout).
+
+## 2026-12-06 — Đọc `results/6-12-portswigger` (extension, user test 3 lab PortSwigger thật, OOB VPS). KHÔNG SỬA CODE.
+- **Modifying serialized objects**: 3 finding (cookie `session` ở `/`, `/product`, `/my-account`) → **3/3 dynamic-strong**, High, OOB 0/3.
+  - `flip_boolean` (`admin b:0→b:1`) → 200, **+69 byte** (cùng con số note 2026-10-28 ghi là link "Admin panel"; report chỉ lưu 800 ký tự đầu nên lần này không thấy nội dung).
+  - 16 gadget phpggc → 200, −167 byte, cũng strong. Không bị control hạ ⇒ theo [replay_request.py:456-473](Replay/replay_request.py#L456) control khác status/body (report extension không lưu kết quả control).
+- **Modifying serialized data types**: 3 finding cookie `session` → **3/3 dynamic-strong**, High, OOB 0/3.
+  - Strong chỉ ở `type_juggle` (`access_token→i:0`: 200, +69 byte) và `type_juggle_privesc` (`administrator` + `i:0` = đúng payload lời giải lab: 200, −85 byte).
+  - 24 attempt còn lại 500 = control (junk) cũng 500 ⇒ hạ weak.
+  - ⇒ lần đầu xác nhận LIVE mutation type-juggle (feature 2026-10-28 trước đó "chưa replay live").
+- **Using application functionality**: 5 finding cookie `session` (`User:3`, có `avatar_link`) → **5/5 dynamic-weak**, OOB 0/5.
+  - Mọi 26 attempt → 500 (`modify_string` đổi username/access_token, type_juggle, gadget đều 500); control probe cũng 500, sim 0.99 ⇒ hạ weak đúng luật.
+  - Không có mutation nào chỉ đổi `avatar_link` mà giữ nguyên username/token (quan sát, chưa test).
+- OOB 0 ở cả 3 lab (tokens_polled 3/3/5, confirmed 0). Report không cho biết vì sao (không biết lab có thư viện Monolog/Laravel/Symfony hay không, hay egress bị chặn) — chưa kiểm.
+
 ## 2026-12-05 tối — Đọc `results/5-12_2` (extension, user quét 5 lab SECURE). KHÔNG SỬA CODE.
 - PHP :8092 17, Python :8084 11, Node :8089 15, .NET :8091 14, Ruby :8086 10 finding → **tất cả dynamic-weak, 0 strong, OOB 0/(10–17 token)**.
 - Gần như toàn bộ là cookie `ref_tag` = `O:3:"Tag"…` (nhãn PHP tĩnh ⇒ High).

@@ -249,19 +249,33 @@ class TestJavaRceEscalation(unittest.TestCase):
             spy_escalate.assert_called_once()
 
     @patch("Analyze.payloadMutation.get_oob_domain", return_value="tok123456789.oob.test")
+    def test_unknown_gadget_escalation_includes_commons_collections4(self, _mock):
+        """2026-12-07: CommonsCollections4 (needs commons-collections4:4.0, not the 3.x that CC1/CC6
+        target) joins the Unknown-Gadget fallback. PortSwigger "Exploiting Java deserialization with
+        Apache Commons" is solved with CC4, but its session cookie names no gadget class, so before
+        this the tool never reached CC4 (it was only in the keyword groups)."""
+        pm = self._pm()
+        self.assertIn("CommonsCollections4", pm._resolve_chains())
+        built = []
+        with patch.object(pm, "_run_ysoserial", side_effect=lambda ch, cmd: built.append((ch, cmd)) or "QQ=="),              patch("Analyze.payloadMutation.os.path.exists", return_value=True):
+            pm._mutate_java_rce_escalation()
+        self.assertEqual([c for c, _ in built].count("CommonsCollections4"), 2)
+
+    @patch("Analyze.payloadMutation.get_oob_domain", return_value="tok123456789.oob.test")
     def test_unknown_gadget_escalation_includes_commons_beanutils1(self, _mock):
         """2026-12-01: CommonsBeanutils1 (Apache Shiro's classic gadget; beanutils often ships
         without commons-collections) joins the Unknown-Gadget fallback, with the same 2 OOB commands."""
         pm = self._pm()
         self.assertEqual(pm._resolve_chains(),
-                         ["CommonsCollections6", "CommonsCollections1", "Spring1", "CommonsBeanutils1"])
+                         ["CommonsCollections6", "CommonsCollections1", "Spring1", "CommonsBeanutils1",
+                          "CommonsCollections4"])
         built = []
         with patch.object(pm, "_run_ysoserial", side_effect=lambda ch, cmd: built.append((ch, cmd)) or "QQ=="), \
              patch("Analyze.payloadMutation.os.path.exists", return_value=True):
             out = pm._mutate_java_rce_escalation()
         self.assertEqual([c for c, _ in built].count("CommonsBeanutils1"), 2)
         self.assertEqual({m["chain"] for m in out} >= {"CommonsBeanutils1"}, True)
-        self.assertEqual(len(out), 8, "4 chains x (nslookup, curl)")
+        self.assertEqual(len(out), 10, "5 chains x (nslookup, curl)")
 
 
 class TestYsoserialProbeGetsOobCanaries(unittest.TestCase):
@@ -319,7 +333,7 @@ class TestYsoserialProbeGetsOobCanaries(unittest.TestCase):
              patch("Analyze.payloadMutation.os.path.exists", return_value=True):
             out = pm.mutate()
         self.assertEqual([m["type"] for m in out].count("java_deser"), 0)
-        self.assertEqual(len(out), 9, "URLDNS + 4 fallback chains x (nslookup, curl)")
+        self.assertEqual(len(out), 11, "URLDNS + 5 fallback chains x (nslookup, curl)")
 
 
 class TestPhpFrameworkKeywordAddsChainsNotReplaces(unittest.TestCase):

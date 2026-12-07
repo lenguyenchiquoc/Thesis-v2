@@ -40,6 +40,23 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
     const r = params.request;
     update(tabId, (d) => {
       if (!d.capturing) return;
+      // Redirect (2026-12-06): Chrome reports every hop of a redirect chain under the SAME
+      // requestId, the later hop carrying `redirectResponse` (DevTools' own NetworkManager.ts
+      // appendRedirect() keeps the earlier hop as a separate request). Without this the follow-up
+      // GET overwrote the original request, so every POST answered by 302 (login, change-email,
+      // /my-account/delete…) vanished from the HAR and its cookie/body vectors were never scanned.
+      const prev = d.requests[params.requestId];
+      if (params.redirectResponse && prev) {
+        d.redirectSeq = (d.redirectSeq || 0) + 1;
+        const hopKey = `${params.requestId}:redirect${d.redirectSeq}`;
+        prev.response.status = params.redirectResponse.status;
+        prev.cdpRequestId = params.requestId;
+        d.requests[hopKey] = prev;
+        if (d.extraHeaders && d.extraHeaders[params.requestId]) {
+          d.extraHeaders[hopKey] = d.extraHeaders[params.requestId];
+          delete d.extraHeaders[params.requestId];
+        }
+      }
       d.requests[params.requestId] = {
         startedDateTime: new Date().toISOString(),
         request: { method: r.method, url: r.url, headers: r.headers || {},
@@ -82,7 +99,7 @@ async function startCapture(tabId) {
   // Scoped to this debugger session: Chrome drops the override when stopCapture detaches.
   // Non-fatal: if this ever fails, still capture (just with the cache on) instead of aborting the scan.
   try { await sendCommand(tabId, "Network.setCacheDisabled", { cacheDisabled: true }); } catch (_) {}
-  await update(tabId, (d) => { d.capturing = true; d.requests = {}; d.extraHeaders = {}; d.origin = origin; });
+  await update(tabId, (d) => { d.capturing = true; d.requests = {}; d.extraHeaders = {}; d.redirectSeq = 0; d.origin = origin; });
 }
 
 // ---- HAR building ----
@@ -126,7 +143,7 @@ async function buildHar(tabId, data) {
     if (r.postData !== undefined) {
       postData = { mimeType: contentTypeOf(mergedHeaders), text: r.postData };
     } else if (r.hasPostData) {
-      try { const res = await sendCommand(tabId, "Network.getRequestPostData", { requestId });
+      try { const res = await sendCommand(tabId, "Network.getRequestPostData", { requestId: e.cdpRequestId || requestId });
             if (res && res.postData) postData = { mimeType: contentTypeOf(mergedHeaders), text: res.postData }; }
       catch (_) {}
     }

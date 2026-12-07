@@ -244,6 +244,10 @@ def handle_arg(args):
             f"OOB: {oob.get('status')}"
             + (f" (confirmed {oob.get('confirmed')})" if oob.get('status') == 'ran' else "")
         )
+        if stats.get("duration_seconds") is not None:
+            d = int(stats["duration_seconds"])
+            print(f"[+] Started {stats.get('started_at')} | finished {stats.get('finished_at')} | "
+                  f"duration {d // 60}m{d % 60:02d}s ({stats['duration_seconds']}s)")
         print(f"[+] All findings are Suspected — tool never auto-confirms; verify each manually.")
         print(f"[+] Report saved to {out_path}")
 

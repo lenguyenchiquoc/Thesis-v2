@@ -1,0 +1,18 @@
+{
+  "disclaimer": "All findings are Suspected — the tool flags candidates and never auto-confirms; verify each manually.",
+  "findings": [],
+  "stats": {
+    "after_filter": 0,
+    "dynamic_strong": 0,
+    "findings": 0,
+    "oob": {
+      "base_domain": "oob.ethicquocthesis.id.vn",
+      "confirmed": 0,
+      "detail": "OOB configured, but no OOB canary was sent in this scan — nothing to poll",
+      "status": "no_canaries",
+      "tokens_polled": 0
+    },
+    "vectors_scanned": 111
+  },
+  "target": "0a6300510374d03f807b59be008800e0.web-security-academy.net"
+}

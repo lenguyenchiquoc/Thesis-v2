@@ -9,6 +9,8 @@ so it runs identically on Windows / macOS / Linux.
 
 import json
 import threading
+import time
+from datetime import datetime
 import uuid
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -52,6 +54,10 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
     ({"scan","analyze","assess"}) so the CLI's `run --dump-stages` can write the same
     intermediate files the staged commands produce — inspection without 4 commands.
     The extension never passes it, so its result is unchanged."""
+    # Run date/time + duration (2026-12-07, user: "thêm report có thời gian chạy và ngày giờ"):
+    # local wall-clock with UTC offset for humans, monotonic clock for the duration.
+    started_at = datetime.now().astimezone()
+    t0 = time.monotonic()
     set_oob_override(oob_domain)
     loader = HarLoader(file_path=None)
     vectors = loader.parse_data(har_data)
@@ -181,6 +187,9 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
             "findings": len(findings),
             "dynamic_strong": sum(1 for f in findings if f["evidence"] == "dynamic-strong"),
             "oob": oob_status,
+            "started_at": started_at.isoformat(timespec="seconds"),
+            "finished_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "duration_seconds": round(time.monotonic() - t0, 1),
         },
         "findings": findings,
     }

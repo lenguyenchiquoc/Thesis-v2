@@ -122,7 +122,12 @@ class PayloadMutation:
         # tool can't deliver to it.) Only this Unknown-Gadget fallback carries it; a captured blob
         # naming beanutils classes is labelled "CommonsCollections Gadget" upstream (keyword
         # "org.apache.commons") and takes JAVA_CHAIN_MAP's CC group instead — kept as is (user).
-        return ["CommonsCollections6", "CommonsCollections1", "Spring1", "CommonsBeanutils1"]
+        # CommonsCollections4 (2026-12-07, user): CC1/CC6 only fire on commons-collections 3.x; CC4
+        # targets commons-collections4:4.0 (e.g. PortSwigger "Exploiting Java deserialization with
+        # Apache Commons"). It sat only in the keyword groups, which a session cookie naming just the
+        # app's own class never reaches. Appended last so earlier attempt indices stay unchanged.
+        return ["CommonsCollections6", "CommonsCollections1", "Spring1", "CommonsBeanutils1",
+                "CommonsCollections4"]
 
     def _get_java_flags(self) -> list[str]:
         try:

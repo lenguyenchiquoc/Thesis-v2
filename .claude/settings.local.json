@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"{\\\"hookSpecificOutput\\\": {\\\"hookEventName\\\": \\\"UserPromptSubmit\\\", \\\"additionalContext\\\": \\\"REMINDER (user rule, repeated many times): before ANY code edit AND before proposing ANY new idea/design/plan/label scheme, your FIRST tool call must be a Grep of d:/Thesis/Thesis/note.md for that topic, and your reply must state which past note.md decision it builds on (or that none was found). Pure questions/analysis without edits or proposals do not need it.\\\"}}\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

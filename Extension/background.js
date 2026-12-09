@@ -105,16 +105,14 @@ async function startCapture(tabId) {
 // ---- HAR building ----
 const IGNORE_EXT = /\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|map|mp4|mp3)(\?|$)/i;
 const headerArray = (o) => Object.entries(o || {}).map(([name, value]) => ({ name, value: String(value) }));
+// ExtraInfo (requestWillBeSentExtraInfo) = the headers really sent on the wire, incl. Cookie, so when
+// it exists it REPLACES the base requestWillBeSent headers (same as DevTools' own HAR). It used to be a
+// union, but for a redirect hop the base headers still carry the original request's Content-Type/Origin
+// (verified 2026-12-07: POST →302→ GET came out with Content-Type: multipart/… on the GET), and the
+// union kept them. Base headers are used only when no ExtraInfo arrived (e.g. served from cache).
 function mergeHeaders(base, extra) {
-  const out = {};
-  const seen = {};
-  for (const [k, v] of Object.entries(base || {})) { out[k] = v; seen[k.toLowerCase()] = k; }
-  for (const [k, v] of Object.entries(extra || {})) {
-    const prev = seen[k.toLowerCase()];
-    if (prev !== undefined && prev !== k) delete out[prev];
-    out[k] = v; seen[k.toLowerCase()] = k;
-  }
-  return out;
+  if (extra && Object.keys(extra).length) return { ...extra };
+  return { ...(base || {}) };
 }
 function parseCookies(headers) {
   const h = Object.entries(headers || {}).find(([k]) => k.toLowerCase() === "cookie");
@@ -140,6 +138,9 @@ async function buildHar(tabId, data) {
     if (origin) { try { if (new URL(r.url).origin !== origin) continue; } catch (_) { continue; } }
     const mergedHeaders = mergeHeaders(r.headers, (data.extraHeaders || {})[requestId] || {});
     let postData;
+    // Known limit (2026-12-07): multipart/form-data uploads that carry a file come back with NO body —
+    // requestWillBeSent omits postData and getRequestPostData answers "No post data available for the
+    // request" even when asked immediately (tested on a real lab). Such requests are kept without a body.
     if (r.postData !== undefined) {
       postData = { mimeType: contentTypeOf(mergedHeaders), text: r.postData };
     } else if (r.hasPostData) {

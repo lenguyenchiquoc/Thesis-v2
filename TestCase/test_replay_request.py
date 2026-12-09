@@ -188,6 +188,40 @@ class TestLikelyVulnerableWeighting(unittest.TestCase):
         self.assertTrue(any("content differs" in i.lower() for i in indicators))
         self.assertTrue(strong, "Diff sau 2000 ky tu (admin link) phai bat duoc qua body_compare")
 
+    def test_deser_marker_beyond_body_sample_blocks_control_downgrade(self):
+        # 2026-12-07: PortSwigger "Apache Commons" lab — the 500 page prints
+        # "java.lang.ClassNotFoundException: ..." at char ~2403, past body_sample[:2000]. The marker
+        # scan must read body_compare (same response, 20000 window) like the content-diff branch.
+        head = "H" * 2390
+        base_body = head + "<p>Welcome wiener</p>" + "B" * 8000
+        mut_body = head + "<p class=is-warning>java.lang.ClassNotFoundException: org.apache.commons.collections.keyvalue.TiedMapEntry</p>"
+        ctrl_body = head + "<p class=is-warning>java.io.StreamCorruptedException: invalid stream header: 636F6E74</p>"
+        baseline = {"status": 200, "elapsed_sec": 0.01, "length": len(base_body),
+                    "body_sample": base_body[:2000], "body_compare": base_body}
+        mutated = {"status": 500, "elapsed_sec": 0.01, "length": len(mut_body),
+                   "body_sample": mut_body[:2000], "body_compare": mut_body}
+        control = {"status": 500, "elapsed_sec": 0.01, "length": len(ctrl_body),
+                   "body_sample": ctrl_body[:2000], "body_compare": ctrl_body}
+        indicators, strong = self.r._compare(baseline, mutated, "rO0ABXNy", control)
+        self.assertTrue(any("classnotfoundexception" in i.lower() for i in indicators))
+        self.assertFalse(any("Control probe" in i for i in indicators))
+        self.assertTrue(strong, "Marker sau 2000 ky tu phai duoc thay qua body_compare -> khong bi ha weak")
+
+    def test_generic_500_beyond_body_sample_still_downgraded(self):
+        # Same layout but the server prints NO deserializer-specific marker (generic error page):
+        # the wider window must not change the control-probe downgrade.
+        head = "H" * 2390
+        base_body = head + "<p>Welcome wiener</p>" + "B" * 8000
+        mut_body = head + "<p class=is-warning>Internal Server Error</p>"
+        baseline = {"status": 200, "elapsed_sec": 0.01, "length": len(base_body),
+                    "body_sample": base_body[:2000], "body_compare": base_body}
+        mutated = {"status": 500, "elapsed_sec": 0.01, "length": len(mut_body),
+                   "body_sample": mut_body[:2000], "body_compare": mut_body}
+        control = dict(mutated)
+        indicators, strong = self.r._compare(baseline, mutated, "rO0ABXNy", control)
+        self.assertTrue(any("Control probe" in i for i in indicators))
+        self.assertFalse(strong)
+
     def test_control_probe_downgrades_generic_500(self):
         body500 = "<html><h1>Internal Server Error</h1></html>"
         baseline = sample(status=200, length=100, body_sample="<html>welcome</html>")

@@ -360,8 +360,12 @@ class ReplayRequest:
         indicators = []
         strong_signal = False
 
-        mutated_lower = mutated["body_sample"].lower()
-        baseline_lower = baseline["body_sample"].lower()
+        # Keyword/marker scan reads body_compare (same response, COMPARE_BODY_LIMIT window) like the
+        # content-diff branch below (2026-12-07). With body_sample[:2000] the PortSwigger "Apache
+        # Commons" lab's "java.lang.ClassNotFoundException" at char ~2403 was never seen, so the
+        # control probe wrongly downgraded it to weak. Falls back to body_sample when absent.
+        mutated_lower = (mutated.get("body_compare") or mutated["body_sample"]).lower()
+        baseline_lower = (baseline.get("body_compare") or baseline["body_sample"]).lower()
         error_hits = [kw for kw in self.ERROR_KEYWORDS if kw in mutated_lower]
         # Only error keywords that appear in the mutated response but NOT already in the
         # baseline count as mutation-induced. A keyword present in BOTH is a constant

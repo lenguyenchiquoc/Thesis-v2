@@ -1,0 +1,488 @@
+{
+ "_README": "NHÁP nhãn eval v2 (2026-12-09), theo KHUNG ĐÁNH GIÁ đã chốt 2026-11-04 (note.md ~2130): bài toán FLAG/BỎ QUA — vector có mang dữ liệu serialized không. CHỈ gán nhãn VỊ TRÍ + TYPE (khách quan). KHÔNG gán nhãn severity/confidence/evidence(strong/weak)/khai thác được — đó là phán đoán của tool, không có đáp án độc lập. Khóa = đường dẫn HAR tương đối với results/. Mỗi mục 'findings' = 1 chỗ mang dữ liệu serialized, tên trường giống finding của tool (method, url=PATH khớp chính xác, location, name, type ∈ {PHP, Java, Python Pickle, YAML, DotNet, NodeJS, Ruby} theo Analyze/finderprint.py:59-65); thiếu 'url' = mọi request mang slot đó. Đáp án tìm ĐỘC LẬP bằng eval/label_extract.py (chỉ thư viện chuẩn, không import tool, không xem output tool) + kiểm tay. Chỗ không có trong 'findings' = không serialized (tool flag = FP). Giới hạn: dữ liệu serialized đã MÃ HÓA (vd cookie Laravel) không xác định được nếu không có khóa => coi là âm.",
+ "_pending": {
+  "D1": "header Content-type 'application/x-java-serialized-object' (Java): không phải dữ liệu serialized => KHÔNG gán => tool flag = FP",
+  "D2": "Node '__proto__' @ /api/import-config: JSON thường, KHÔNG phải định dạng serialized theo đặc tả => theo khung 11-04 nên KHÔNG gán (tool flag = FP); đang để 'pending'",
+  "D3": "PortSwigger: giữ pair1-7 (= l1,l2,l4,l5,l6,l7,L8) + thêm 8-12/l3.har, 8-12/L9.har",
+  "D4": "thêm HAR web thật (mẫu âm); ghi lại 12 HAR webvul bằng DevTools (bản hiện tại do script record_lab_har.py tạo)"
+ },
+ "pair1": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Modifying serialized objects",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   }
+  ]
+ },
+ "pair2": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Modifying serialized data types",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   }
+  ]
+ },
+ "pair3": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Arbitrary object injection in PHP",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   }
+  ]
+ },
+ "pair4": {
+  "lang": "Java",
+  "source_kind": "portswigger",
+  "lab": "Exploiting Java deserialization with Apache Commons",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   }
+  ]
+ },
+ "pair5": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Exploiting PHP deserialization with a pre-built gadget chain",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   }
+  ]
+ },
+ "pair6": {
+  "lang": "Ruby",
+  "source_kind": "portswigger",
+  "lab": "Exploiting Ruby deserialization using a documented gadget chain",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Ruby"
+   }
+  ]
+ },
+ "pair7": {
+  "lang": "Java",
+  "source_kind": "portswigger",
+  "lab": "Developing a custom gadget chain for Java deserialization",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   }
+  ]
+ },
+ "8-12/l3.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Using application functionality to exploit insecure deserialization",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   }
+  ]
+ },
+ "8-12/L9.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Developing a custom gadget chain for PHP deserialization",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   }
+  ]
+ },
+ "SRC1.json": {
+  "lang": "None",
+  "source_kind": "real-site",
+  "note": "truyenmoi.app — không có deserialization",
+  "findings": []
+ },
+ "src2.json": {
+  "lang": "None",
+  "source_kind": "real-site",
+  "note": "fundingchoicesmessages.google.com — không có deserialization",
+  "findings": []
+ },
+ "src3.json": {
+  "lang": "None",
+  "source_kind": "real-site",
+  "note": "truyenqq.link — không có deserialization",
+  "findings": []
+ },
+ "webvul/java_8081_devtools.har": {
+  "lang": "Java",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/cart",
+    "location": "form_body",
+    "name": "cart",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/integration/receive",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/theme/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/webhook/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/plugin/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   }
+  ]
+ },
+ "webvul/java_8087_devtools.har": {
+  "lang": "Java",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "note": "bản secure vẫn MANG dữ liệu serialized (có chặn ở server, nhưng điều đó không thuộc phạm vi nhãn)",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/cart",
+    "location": "form_body",
+    "name": "cart",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/integration/receive",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/theme/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/webhook/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/plugin/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   }
+  ]
+ },
+ "webvul/php_8082_devtools.har": {
+  "lang": "PHP",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/cart.php",
+    "location": "form_body",
+    "name": "cart",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import.php",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs.php",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async.php",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "PHP"
+   }
+  ]
+ },
+ "webvul/php_8092_devtools.har": {
+  "lang": "PHP",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "findings": []
+ },
+ "webvul/python_8083_devtools.har": {
+  "lang": "Python",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Python Pickle"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Python Pickle"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "YAML"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Python Pickle"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Python Pickle"
+   }
+  ]
+ },
+ "webvul/python_8084_devtools.har": {
+  "lang": "Python",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "findings": []
+ },
+ "webvul/ruby_8085_devtools.har": {
+  "lang": "Ruby",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Ruby"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Ruby"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "YAML"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Ruby"
+   }
+  ]
+ },
+ "webvul/ruby_8086_devtools.har": {
+  "lang": "Ruby",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "findings": []
+ },
+ "webvul/node_8088_devtools.har": {
+  "lang": "Node",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-yaml",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "YAML"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS",
+    "pending": "D2"
+   }
+  ]
+ },
+ "webvul/node_8089_devtools.har": {
+  "lang": "Node",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "note": "guard __proto__/constructor/prototype: node-app-secure services.js:53",
+  "findings": [
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS",
+    "pending": "D2"
+   }
+  ]
+ },
+ "webvul/dotnet_8090_devtools.har": {
+  "lang": ".NET",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-bin",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   }
+  ]
+ },
+ "webvul/dotnet_8091_devtools.har": {
+  "lang": ".NET",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "findings": []
+ }
+}

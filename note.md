@@ -1,5 +1,235 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+## 2026-12-10 — ✅ FIX (phương án A): che token CSRF/nonce trước khi so nội dung (user: "làm A đi, test toàn bộ và chạy lab luôn, xong rồi làm 1 bảng tổng kết")
+- **Gốc** (block ngay dưới, "ĐÃ TRUY"): RailsGoat attempt "Marshal.dump helper" ra `strong` chỉ vì `authenticity_token` đổi mỗi lần render. Đúng rủi ro note ~2734-2735 đã ghi ("chưa bắt CSRF/nonce … follow-up: mở rộng VOLATILE_PATTERNS") ⇒ fix này là follow-up đó.
+- **Sửa** [Replay/replay_request.py](Replay/replay_request.py#L324-L345):
+  - `_CSRF_NAMES` (:324): tên token phổ biến — `authenticity_token` (Rails), `csrf`/`_csrf`/`csrf-token`/`csrftoken` (PortSwigger, Spring, Express), `csrfmiddlewaretoken` (Django), `__RequestVerificationToken` (.NET), `_token` (Laravel), `xsrf`/`_xsrf`.
+  - `VOLATILE_TOKEN_PATTERNS` (:326), 4 mẫu, chỉ thay **giá trị**, giữ tên:
+    1. `name="<token>" … value|content="…"`
+    2. `value|content="…" … name="<token>"` (thứ tự ngược)
+    3. JSON `"<token>":"…"`
+    4. `nonce="…"`
+  - `_strip_volatile` (:339) chạy thêm 4 mẫu này sau `VOLATILE_PATTERNS` cũ (timestamp). Không đổi ngưỡng, không đổi nhánh `_compare`.
+  - Chỉ khớp theo TÊN token ⇒ field ẩn khác (`name="username"`, `name="role"`…) KHÔNG bị che.
+- **Test** [test_replay_request.py](TestCase/test_replay_request.py#L185-L216) +5 trong `TestLikelyVulnerableWeighting`:
+  - trang chỉ khác `authenticity_token` ⇒ không strong;
+  - chỉ khác meta csrf + script nonce ⇒ không strong;
+  - kiểu PortSwigger/Django/.NET (value đứng trước name) ⇒ không strong;
+  - token đổi + nội dung thật đổi ⇒ vẫn strong;
+  - field ẩn không phải token đổi ⇒ vẫn strong.
+  - 3 test token FAIL trên code cũ. Test cần `PAGE_FILLER` (trang đủ dài) để similarity vượt ngưỡng, nếu không nhánh content-diff không chạy.
+- **Suite**: Windows 332 OK (skip 1); WSL 332 OK (skip 2); eval y hệt (TP=34 FP=9 FN=0, F1=0.883, type 7/7); pair `pairs_CSRF_after.json` == `pairs_NORMBIN_after.json` IDENTICAL.
+- **Live 15 lab** (WSL, OOB VPS, scratchpad `csrfA/`), so từng finding (method, path, location, name → evidence, severity, type, oob, danh sách chain strong):
+
+  | Lab | Kết quả (find / dyn-strong / OOB) | So baseline |
+  |---|---|---|
+  | .NET vuln :8090 | 14 / 6 / 0 | giống allCB 12/1; chỉ khác danh sách chain do .NET đổi chain sau 12/1 (note ~847) |
+  | .NET secure :8091 | 0 / 0 / 0 | giống sec1205 |
+  | Java vuln :8081 | 26 / 7 / 5 | giống hệt normbin hôm nay |
+  | Java secure :8087 | 26 / 0 / 0 | giống sec1205 |
+  | Node vuln :8088 | 14 / 7 / 6 | giống allCB |
+  | Node secure :8089 | 1 / 0 / 0 | giống sec1205 |
+  | PHP vuln :8082 | 12 / 6 / 6 | finding giống; 2 attempt Monolog `curl` strong→weak, **KHÔNG do fix** (xem A/B) |
+  | PHP secure :8092 | 0 / 0 / 0 | giống |
+  | Python vuln :8083 | 10 / 6 / 6 | giống allCB |
+  | Python secure :8084 | 0 / 0 / 0 | giống |
+  | Ruby vuln :8085 | 8 / 5 / 5 | giống hệt normbin hôm nay |
+  | Ruby secure :8086 | 0 / 0 / 0 | giống |
+  | RailsGoat `rg2_extfilter.har` | 4 / 1 / 0 | **"Marshal.dump helper" strong → weak** (đúng mục tiêu); finding `user` vẫn dynamic-strong nhờ 2 chain GHSL (200→500) |
+  | WebGoat `wg1_fresh.har` | 19 / 1 / 1 | giống hệt |
+  | XVWA `9-12/xvwa.har` | 2 / 0 / 0 | giống hệt |
+
+- **A/B để tách nguyên nhân** (`csrfA/run_nomask.py`: cùng code, chỉ đặt `VOLATILE_TOKEN_PATTERNS = []`):
+  - PHP :8082 tắt mask == bật mask (giống từng finding) ⇒ chênh với 12/1 là do môi trường. Ngày 12/1 domain OOB giả `.oob.test`, nay là domain VPS thật ⇒ body đổi +12/+13 byte. Body PHP là JSON 35–54 byte, không có chữ csrf/token/nonce.
+  - RailsGoat tắt mask ⇒ helper strong lại; bật mask ⇒ weak ⇒ thay đổi do đúng fix này.
+- Server extension (Python) phải khởi động lại để nạp code mới. Không đổi Extension/*.js ⇒ không cần Reload extension.
+
+## 2026-12-10 — ✅ FIX normalize: không url-decode luồng serialized nhị phân (user: "sửa normalize đi … thử fix rồi chạy test toàn bộ, tự chạy lab test luôn")
+- **Sửa** [Analyze/normalize.py](Analyze/normalize.py) `_generate_decodes`: bỏ bước `unquote` khi giá trị bắt đầu bằng magic byte thô (`JAVA/PICKLE/RUBY/DOTNET_MAGIC_BYTES`).
+  - Đúng danh sách `_serialized_score` dùng để cộng +12 (fix 29/10, note ~2597-2606).
+  - Magic đều là byte thô (`signatures.py:30-152`), không có dạng chữ `rO0` ⇒ url-decode hợp lệ (`rO0AB…%2B`, `O%3A4…`) giữ nguyên.
+  - KHÔNG đổi `collapse()` `>=` (nhiều lần chỉnh điểm cũ dựa vào nó, note ~3505, ~3990).
+- **Test** [test_normalize.py](TestCase/test_normalize.py) +4 (`TestBinaryStreamIsNotUrlDecoded`), byte dựng theo đặc tả Ruby Marshal (độ dài n → n+5) / Java Serialization Spec (TC_STRING 00 25):
+  - Marshal `%Ac` và Java `%ab` ⇒ chuỗi bước chỉ `['base64']`;
+  - gadget dựng lại giải mã ra đúng `04 08…`;
+  - cookie base64 đã %-encode vẫn `['url','base64']`.
+  - **Cả 4 FAIL trên code cũ** (kể cả ca %-encode: sau url+base64 lại bị url-decode lần 2).
+- **Xung đột với case khác — so toàn bộ**: script `norm_snapshot.py` chụp kết quả normalize (ứng viên + chuỗi bước + lossy) cho **463 vector / 60 HAR** (results, Input, pair1-7, 12 HAR Web_vul_env `allCB/`) trước/sau.
+  - ⇒ **chỉ 5 vector đổi**, đúng 5 vector lỗi: RailsGoat `user` + 4 vị trí cookie `session` của l7. Cả 5: `['base64','url']` → `['base64']`, ứng viên = Marshal đúng. **458 vector còn lại giống hệt.**
+- **Suite**: Windows 327 OK (skip 1); WSL 327 OK (skip 2); eval y hệt (TP=34 FP=9 FN=0, F1=0.883, type 7/7); pair `pairs_NORMBIN_after.json` == `pairs_B64W_after.json` IDENTICAL.
+- **Live (WSL, OOB VPS)**:
+
+  | Lab | Trước | Sau |
+  |---|---|---|
+  | RailsGoat `user` (`rg2_extfilter.har`) | static-only (3 SKIP lossy) → sau fix base64: weak, server `incompatible marshal file format` | **dynamic-strong**: Rails log `Gem::SafeMarshal…UnpermittedClassError "Gem::RequestSet::Lockfile"` (chain 3.4-rc) và `wrong version string` (chain 3.2.4) ⇒ payload được Marshal.load đọc thật, chain chạy vào rubygems; OOB 0 (Ruby 3.4.1 chặn, đúng dự đoán) |
+  | WebGoat `token` | extension sáng: strong + OOB | **strong + OOB confirmed 1** (giống). Lần chạy đầu 401 vì phiên trong HAR chết khi container restart ⇒ đăng ký user test cục bộ, thay JSESSIONID trong bản sao HAR (`webgoat_fresh_session.py`; tài khoản ghi ở `external_labs/test-accounts.local.txt`) |
+  | Web_vul_env ruby :8085 | 8 / 5 strong / OOB 5 | **8 / 5 / 5**, từng finding giống hệt |
+  | Web_vul_env java :8081 | 26 / 7 / 5 | **26 / 7 / 5**, từng finding giống hệt |
+  | XVWA (`9-12/xvwa.har`) | `r` PHP + Referer, weak | giống |
+
+- Quan sát, KHÔNG sửa: RailsGoat attempt "Marshal.dump helper" ra `strong` với lý do "differs in a small, localized way (similarity=1.00)", 200→200 cùng trang.
+  - **ĐÃ TRUY (cùng ngày, user: "xem tiếp")**: script scratchpad `diff_compare.py` (chặn `_compare`, in đúng `body_compare` 2 bên).
+  - Baseline vs helper giống từng ký tự, **trừ giá trị `<input type="hidden" name="authenticity_token" value="…">`** (token CSRF Rails, đổi mỗi lần render).
+  - `VOLATILE_PATTERNS` (`replay_request.py:315-318`) chỉ có timestamp ISO-8601 + epoch-ms ⇒ `_strip_volatile` không che token ⇒ nhánh content-diff `:434-449` (cùng status, similarity ≥ ngưỡng) đặt strong.
+  - Control (junk ⇒ 500) khác status ⇒ không hạ được.
+  - **ĐÚNG rủi ro note ~2727-2729 đã lường trước** ("FP trên trang động … CSRF/nonce … follow-up: mở rộng VOLATILE_PATTERNS hoặc yêu cầu delta ổn định/lặp lại") — giờ có ca thật.
+  - Kết luận chung của finding RailsGoat KHÔNG đổi: vẫn strong nhờ 2 chain GHSL (500 + exception rubygems, khác body control).
+  - ~~CHƯA SỬA, chờ user.~~ ⇒ ĐÃ SỬA cùng ngày (phương án A, block "FIX (phương án A)" ở trên).
+
+## 2026-12-10 — ✅ FIX base64 có xuống dòng (MIME/Ruby `encode64`) bị coi là lossy + 🐞 lộ ra lỗi khác CHƯA SỬA (user: "ok fix đi", sau khi trước đó chốt "khỏi fix" ⇒ quyết định mới thay quyết định cũ cho lỗi (b))
+- **Sửa** [Utility/transforms.py](Utility/transforms.py), giữ nguyên nguyên tắc "dựng lại giống từng byte" (block transforms ~3083-3091):
+  - `_detect_wrap()` (mới): giá trị có xuống dòng **đều** (mọi dòng trừ dòng cuối dài bằng nhau, dòng cuối ≤) ⇒ ghi `wrap` (độ dài dòng), `eol` (`\r\n`/`\n`), `eol_end`.
+    - Xuống dòng lộn xộn ⇒ không ghi ⇒ vẫn `lossy` ⇒ vẫn SKIP như cũ.
+  - `base64_step()`: tính `urlsafe`/`pad` trên chuỗi đã bỏ xuống dòng; gắn thông tin wrap vào step.
+  - `_b64_encode()`: chèn lại `eol` mỗi `wrap` ký tự (+ `eol` cuối nếu có).
+  - `_b64_decode()`: bỏ `\r\n` trước khi tính padding.
+  - `_equivalent`/`mark_if_lossy` KHÔNG đổi.
+- **Test** [test_transforms.py](TestCase/test_transforms.py) +4 (class `TestLineWrappedBase64IsRebuiltNotRefused`):
+  - form DevTools `%0D%0A` (đúng định dạng HAR thật) round-trip, không lossy, `wrap=60 eol=\r\n`;
+  - payload 700 byte được chia dòng 60 + CRLF và giải mã đúng;
+  - `\n` round-trip;
+  - xuống dòng lộn xộn vẫn lossy.
+- **Verify**:
+  - Windows 323 OK (skip 1); WSL 323 OK (skip 2).
+  - eval y hệt (TP=34 FP=9 FN=0, F1=0.883, type 7/7).
+  - Pair regression `pairs_B64W_after.json` == `pairs_B64W_before.json` == `pairs_HDRFIX_after.json` IDENTICAL.
+- **Live RailsGoat** (WSL, `rg2_extfilter.har`, OOB VPS):
+  - Docker Desktop đã tắt giữa chừng (Connection refused) ⇒ bật lại + `compose up`.
+  - Trước fix: 3/3 attempt SKIP "lossy". Sau fix: **3/3 attempt được gửi thật**, dòng 60 + CRLF đúng như app tự sinh.
+  - NHƯNG server trả **500 `TypeError (incompatible marshal file format (can't be read))`** (log Rails), control junk cũng 500 ⇒ `dynamic-weak`, OOB 0.
+- 🐞 **Lỗi lộ ra (CÓ TỪ TRƯỚC, bị che vì trước đây SKIP) — CHƯA SỬA, báo user**:
+  - Chuỗi bước của candidate Marshal là `['slice', 'base64', 'url']`: normalize **url-decode luôn byte nhị phân Marshal**.
+  - Marshal mã hoá độ dài chuỗi n bằng byte n+5 ⇒ chuỗi 32 ký tự `ActiveRecord::Result::IndexedRow` có byte độ dài 0x25 = `%` ⇒ `o:%ActiveRecord` bị unquote thành `o:¬tiveRecord` (thấy rõ trong `normalized` của JSON extension).
+  - Bước `url` qua được `mark_if_lossy` vì `_equivalent` url so sau unquote ⇒ không lossy.
+  - Khi replay, payload Marshal bị **quote URL rồi mới base64** ⇒ byte đầu `25 30 34 25` (`"%04%"`) thay vì `04 08` ⇒ Ruby không đọc được.
+  - Bằng chứng: script scratchpad `capture_send.py` chặn `_send`.
+  - ⇒ Fix base64 đúng thiết kế, nhưng RailsGoat vẫn chưa nhận được payload hợp lệ cho tới khi sửa lỗi url-decode-nhị-phân này.
+  - **Nguyên nhân gốc**:
+    - (1) `normalize.py:117-120` thử `unquote` ở MỌI tầng, chỉ cần `ud != value`, kể cả byte nhị phân sau base64.
+    - (2) `collapse()` `normalize.py:72` `total >= score[value]` ⇒ con hỏng (75đ) hoà cha đúng (75đ) ⇒ giữ con.
+  - **Phạm vi (quét 48 HAR trong results/ + Input/, tìm chuỗi bước `url` ngay sau `base64/hex`)**: chỉ 2 HAR dính.
+    - `10-12/railgoats2.har` (`user`).
+    - **`8-12/l7.har` = PortSwigger "Ruby documented gadget chain"** (cookie `session`): `access_token` 32 ký tự ⇒ byte độ dài 0x25 + `b5…` ⇒ chuỗi bước `['base64','url']`. Payload server nhận bắt đầu `%04%08o:%0b…` (dựng lại bằng `rebuild` để kiểm).
+    - ⇒ **ĐÍNH CHÍNH mục 2026-12-08 (`results/8-12`)**: l7 "toàn weak, control cũng 500 ⇒ hạ đúng luật" là chưa đủ; payload Marshal ở l7 cũng bị hỏng bởi lỗi này. Token 32 ký tự ngẫu nhiên ⇒ lúc dính lúc không (tuỳ 2 ký tự sau có phải hex không).
+  - Lab Ruby tự viết (Web_vul_env, OOB confirmed, note ~1031/1103) KHÔNG dính: object không có chuỗi dài đúng 32 ký tự ⇒ không có byte `%`+hex.
+
+## 2026-12-10 — So CLI vs extension trên `results/10-12/` (railgoats2.har/json, webgoats1.har/json). KHÔNG SỬA CODE.
+- HAR do DevTools ghi (WebInspector). CLI `run --no-replay` (scratchpad `cli_railgoats2.json`, `cli_webgoats1.json`).
+- **RailsGoat**: extension 78 vector / 4 finding; CLI 118 / 5.
+  - Chung 4: `form_body:user` @ `POST /password_resets` (Ruby, 3/3 attempt vẫn SKIP vì base64 xuống dòng, xem block dưới) + `rememberMe` @ login, password_resets, sessions.
+  - Chỉ CLI có: `rememberMe` @ `GET /favicon.ico`.
+- **WebGoat**: extension 369 / 19 (1 strong, OOB confirmed 1); CLI 408 / 21.
+  - Chung 19: `form_body:token` @ `/InsecureDeserialization/task` (Java, dynamic-strong, OOB ✓) + 18 `rememberMe`.
+  - Chỉ CLI có: `rememberMe` @ `fontawesome-webfont.woff`, `glyphicons-halflings-regular.woff`.
+- **Nguyên nhân chênh lệch (ĐÃ KIỂM CHỨNG)**: `Extension/background.js:106` `IGNORE_EXT = /\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|map|mp4|mp3)(\?|$)/i` và `:138` bỏ request khác origin (comment: lọc nhiễu CDN/analytics). CLI không lọc.
+  - Lọc 2 HAR DevTools đúng như vậy (37→4, 117→42 entry) rồi chạy CLI ⇒ **78/4 và 369/19 = khớp tuyệt đối với extension**.
+  - ⇒ Giải đáp luôn câu "vì sao extension không thấy favicon" ở Shiro 09/12 (trước ghi CHƯA kiểm chứng): `.ico` nằm trong `IGNORE_EXT`.
+- Cookie `rememberMe` (`s3DG6lY4…`, giống hôm trước) VẪN có trong cả 2 HAR, và `_railsgoat_session` có trong HAR WebGoat ⇒ chưa xoá cookie 127.0.0.1 trước khi ghi.
+- ✅ **CHỐT (user 2026-12-10): KHÔNG sửa 2 lỗi** ("thôi khỏi fix đi, nó không ảnh hưởng gì mấy, chỉ hơi thừa"). Đề xuất đã trình bày nhưng không làm:
+  - (a) `signatures.py:281` bỏ `(?i)` + thêm `(?<![A-Za-z0-9+/])`. KHÔNG neo `re.match` vì cần bắt `filename="Tzo0…"`, `session=Tzo0…`.
+  - (b) `transforms.py` `base64_step` nhớ độ dài dòng + kiểu xuống dòng để mã hoá lại giống từng byte.
+  - ⇒ Ghi vào phần hạn chế của luận văn:
+    - `Tzo` khớp nhầm ⇒ thỉnh thoảng có finding `Unknown`/`Low` thừa trên token ngẫu nhiên.
+    - Base64 có xuống dòng (Ruby `encode64`) ⇒ phát hiện được nhưng không replay ⇒ chỉ `static-only` (RailsGoat `user`).
+  - Không nêu lại 2 lỗi này như lỗi mới.
+
+## 2026-12-10 — Kết quả extension trên RailsGoat + WebGoat (user gửi `railgoats.json`, `railgoats1.json`, `webgoats.json`). KHÔNG SỬA CODE.
+- Chưa có HAR trong máy (đã tìm `d:\Thesis` + Downloads) ⇒ CHƯA chạy CLI để so, chờ user lưu HAR.
+- **WebGoat** (`webgoats.json`: 324 vector → 17 finding):
+  - `POST /WebGoat/InsecureDeserialization/task` `form_body:token` = Java (`rO0AB…`, chuỗi "If you deserialize me down…") ⇒ **TP**, `dynamic-strong`, OOB 12 hit trên token `0283008d77fc`.
+  - Phản hồi theo từng payload (có trong JSON):
+    - URLDNS ⇒ feedback đổi thành "…not checking this after running the readObject()" ⇒ server đã chạy `readObject`.
+    - 10 chain exec (CC6/CC1/Spring1/CB1/CC4) ⇒ "The serialization id does not match" ⇒ nhiều khả năng các chain này KHÔNG chạy và callback đến từ URLDNS. Đây là suy đoán; theo giới hạn token OOB dùng chung (đã ghi trong note) thì không phân biệt được chain nào gọi về.
+  - 16 finding còn lại = cookie `rememberMe` (Unknown/Low/static-only) ⇒ xem mục "rò cookie" dưới.
+- **RailsGoat** (`railgoats.json`: 113 vector → 6 finding; `railgoats1.json`: 63 vector → 3 finding, chỉ có forgot_password/login, chưa rõ là lần ghi nào):
+  - `POST /password_resets` `form_body:user` = Ruby Marshal ⇒ **TP về phát hiện**, nhưng **cả 3 attempt bị SKIP**: "'base64' step discarded part of its input…" ⇒ không gửi payload nào (OOB `no_canaries`).
+  - **Nguyên nhân (đã kiểm chứng)**:
+    - Ruby `Base64.encode64` chèn `\n` mỗi 60 ký tự (giá trị `reset_password.html.erb:13`).
+    - `transforms._b64_decode` bỏ `\n` ⇒ khi mã hoá lại thì mất xuống dòng ⇒ `mark_if_lossy` (`transforms.py:233-245`) thấy khác bản gốc. `_equivalent` (`:219-230`) không có nhánh cho `base64` ⇒ đánh dấu `lossy`.
+    - Chạy thử: base64 có `\n` ⇒ `lossy: True`; cùng dữ liệu không `\n` ⇒ không lossy.
+    - Cơ chế lossy là thiết kế có chủ đích (mục "transforms.py" ~dòng 3083-3119), nhưng ca "base64 có xuống dòng kiểu MIME" chưa được tính tới ⇒ **báo user, CHƯA sửa**.
+  - 5 finding còn lại = cookie `rememberMe`.
+- **Rò cookie `rememberMe` của Shiro sang lab khác**:
+  - Cùng giá trị `s3DG6lY4…` xuất hiện ở RailsGoat (cổng 3000) và WebGoat (9104), vì cookie không tách theo cổng trên 127.0.0.1 (giống `PHPSESSID` hôm 09/12). Đây là nhiễu do môi trường test, app không đọc cookie này.
+  - **Vì sao lần này tool bắt mà 09/12 thì không**: trace cho thấy `looks_like_serialized` trả True tại `signatures.py:281-282`: `re.search(r'(?i)Tzo[0-9]+…')`, không neo đầu chuỗi và không phân biệt hoa thường. Ciphertext AES ngẫu nhiên tình cờ chứa `tzo3` (`…Pyjtzo3uFIz…`) ⇒ lọt bộ lọc. Cookie hôm 09/12 (lần đăng nhập khác, ciphertext khác) không chứa ⇒ 0 finding.
+  - ⇒ Tool bắt đúng chỗ nhưng **vì lý do sai** (ngẫu nhiên). Báo user, CHƯA sửa.
+  - 16 thẻ WebGoat = 1 cookie × 16 URL: giữ URL khi gộp finding là cố ý (note ~1860), đề xuất gộp theo nội dung (REVIEW (1), ~2572) chưa làm ⇒ không phải lỗi mới.
+- **Ý nghĩa thẻ "Unknown · -"** (user hỏi, giải thích để viết luận văn):
+  - (1) Bộ lọc `looks_like_serialized` cho qua (ở đây do `Tzo` khớp nhầm, `signatures.py:281`).
+  - (2) Fingerprint chấm mọi loại = 0 điểm ⇒ `finderprint.py:69-72` `if not matched: return self._unknown_result()` ⇒ `type "Unknown"`, `confidence/risk "Low"`, `subtype None` (`:338-348`).
+  - (3) Extension `results.js:157` in `f.subtype || f.exploit_type || "-"` ⇒ cả hai `null` ⇒ hiện "-".
+  - Hệ quả: không biết loại ⇒ không có payload (`suggested_probe: "unknown"`, `attempts: []`) ⇒ chỉ `static only` / `Low`.
+  - Cách hiểu: bộ lọc cho qua + fingerprint ra Unknown = tool nghi nhưng KHÔNG có bằng chứng định dạng nào. Thường là bộ lọc khớp vì lý do yếu, KHÔNG phải "định dạng serialized lạ tool chưa biết".
+
+## 2026-12-10 — Lập luận cho luận văn: vì sao đầu vào là traffic thật (HAR), không tự crawl (thảo luận với user, KHÔNG SỬA CODE)
+- **Tool = DAST "traffic-driven" (passive-to-active)**: quan sát traffic thật trước (HAR) → lọc vector có dữ liệu serialized (`looks_like_serialized`) → CHỈ gửi payload vào các vector đó. Khác DAST đại trà (ZAP, Burp Scanner, Acunetix): tự crawl, rồi gửi mọi payload vào MỌI tham số.
+  - Ví dụ: XVWA 307 vector, chỉ 2 được thử.
+- **Crawler không bao giờ phủ hết**:
+  - Chỉ đi theo link nên sót trang không có link, tham số ẩn (cookie `user` của Vulhub unpickle), trang sau đăng nhập, luồng nhiều bước (reset mật khẩu qua email như RailsGoat).
+  - Khác tầng với subfinder: subfinder tìm subdomain (host), crawler tìm trang/tham số trong 1 host; cả hai chỉ thấy cái có dấu vết.
+  - Phải ghép brute-force thư mục (ffuf/gobuster), đọc JS, OpenAPI/Swagger, dò tham số ẩn (Param Miner/Arjun) mà vẫn không đủ.
+- **Web hiện đại (React/Vue/Angular, SPA) càng khó crawl**: HTML gần rỗng (`<div id="root">`), không còn `<a href>` (nút gọi `onClick`), API gọi ngầm bằng `fetch()` theo đúng thao tác/trạng thái, GraphQL dồn hết vào `/graphql`, token để trong localStorage.
+  - Crawler chạy trình duyệt thật (ZAP AJAX Spider, Burp browser-powered crawler) hoặc đọc file JS (LinkFinder, katana) thấy nhiều hơn nhưng vẫn không biết nhập gì, khó qua luồng nhiều bước.
+- **Pentester thật cũng làm vậy**: tự dùng web qua proxy Burp để ghi traffic rồi mới quét chủ động trên traffic đó ⇒ tool đi đúng quy trình này. Khác: Burp thử mọi tham số, tool chỉ thử vector có dữ liệu serialized.
+- **HAR ghi đúng request JavaScript đã gửi** (endpoint, tham số, token, trạng thái) ⇒ không cần hiểu app vẽ giao diện ra sao. Lab Web_vul_env cũng gọi API bằng JS từ dashboard (vì vậy có quy tắc "API mới phải có nút bấm thật").
+- **Ưu điểm**: ít ồn, ít báo nhầm, đi được luồng sau đăng nhập/nhiều bước/SPA, bám đúng bản chất deser (app serialize → client → server deserialize).
+- **Hạn chế phải nêu**:
+  - (1) Chỗ nhận serialized mà app không tự gửi ra (Vulhub unpickle) thì không thấy.
+  - (2) Dữ liệu bị mã hoá (Shiro `rememberMe`) không nhận ra.
+  - (3) Độ phủ phụ thuộc người kiểm thử bấm tới đâu.
+  - Hướng phát triển: blind-fuzz (Option B, note ~1675), dò tham số ẩn.
+- Câu gợi ý: "Công cụ không thay thế DAST đại trà mà bổ sung: chuyên sâu deserialization, dựa trên traffic do người kiểm thử tạo ra — như quy trình proxy-rồi-quét của pentester — vì crawler tự động không đảm bảo độ phủ, nhất là với ứng dụng SPA và luồng sau đăng nhập."
+
+## 2026-12-09 — Dựng thêm RailsGoat + WebGoat (user: "dựng tiếp RailsGoat và WebGoat đi")
+- Cùng [external_labs/docker-compose.yml](../external_labs/docker-compose.yml), code app KHÔNG sửa.
+- **RailsGoat**:
+  - `git -c core.autocrlf=false clone` OWASP/railsgoat, commit `f5951f1` (08/09/2026, Ruby 3.4.1); build từ Dockerfile của repo; `rails db:setup` (sqlite) theo README.
+  - URL `http://127.0.0.1:3000` — GIỮ cổng 3000 vì `config/environments/development.rb` cứng `default_url_options host 127.0.0.1:3000`, link trong email reset trỏ về đó.
+  - Mail: app gửi SMTP `127.0.0.1:1025` (README dùng MailCatcher) ⇒ chạy Mailpit `axllent/mailpit` với `network_mode: service:railsgoat`, inbox `http://127.0.0.1:9105`.
+  - Sink còn nguyên: `password_resets_controller.rb:6` `Marshal.load(Base64.decode64(params[:user]))`; `reset_password.html.erb:13` hidden `user`.
+  - Đã thử bằng curl với tài khoản seed `john@metacorp.com`: POST `/forgot_password` 302 → Mailpit nhận mail → link `/password_resets?token=3-…` → form có `user` = `BAhvOglVc2Vy…` (= `04 08 6f … User`, Ruby Marshal) ✓.
+- **WebGoat**: image chính thức `webgoat/webgoat`, `http://127.0.0.1:9104/WebGoat` (login 200). Docker báo "unhealthy" vì healthcheck của image gọi `curl` mà image không có (`curl: not found`) — vô hại.
+- Gemini gợi ý thêm máy VulnHub (Cereal: 1, devrandom: Pipe, Bob: 1.0.1) ⇒ KHÔNG hợp:
+  - Cả 3 là máy ảo OVA (VirtualBox/VMware), không phải Docker; Mac của hội đồng khó chạy.
+  - **Bob**: không có deserialization (chuỗi command injection + lọc).
+  - **Pipe**: `index.php` `unserialize($_POST['param'])`, gadget `Log::__destruct` (theo bài klezvirus). Nhưng site bị `.htaccess` Basic Auth chặn GET, phải "HTTP verb tampering" mới vào ⇒ người dùng thường không duyệt được. Trang có tự gửi `param` serialized hay không: CHƯA thấy tận mắt.
+  - **Cereal**: phải dò subdomain ẩn (`secure.cereal.ctf:44441`) + brute-force thư mục backup để lấy source rồi tự chế object `pingTest` ⇒ tấn công trước khi tới được trang.
+- Vulhub unpickle/jackson/fastjson: KHÔNG dựng (lý do ở mục "xem tất cả các lab": thao tác thường không sinh dữ liệu serialized; fastjson/jackson không có UI), chờ user quyết.
+
+## 2026-12-09 — Kết quả test lab bên thứ ba `results/9-12/` (xvwa.har/json, vulhub.har/json). KHÔNG SỬA CODE.
+- Cả 2 HAR do DevTools ghi (creator WebInspector). CLI `run --no-replay` (output ở scratchpad `cli_xvwa.json`, `cli_vulhub.json`) đối chiếu với JSON của extension:
+  - **XVWA**: 307 vector, 2 sau lọc, 2 finding, CLI == extension, 0 field khác. Hai finding:
+    - `url_param r` @ `/xvwa/vulnerabilities/php_object_injection/` — PHP, High, dynamic-weak.
+    - `header Referer` @ `/xvwa/vulnerabilities/ssrf_xspa/` — giá trị là URL trang trước, chứa `?r=a:2:{…}`.
+  - **Shiro (vulhub)**: 0 finding ở cả CLI lẫn extension. Số vector CLI 46 ≠ extension 29. Đã truy: 29 = đúng số vector của request `POST /doLogin`; 17 dư = request `GET /favicon.ico` (15 header + 2 cookie), có trong HAR DevTools nhưng extension không có. Vì sao extension (gắn `chrome.debugger` vào tab, `background.js:89`) không thấy favicon: CHƯA kiểm chứng. Không ảnh hưởng finding.
+- Nhãn độc lập (`eval/label_extract.py results/9-12 xvwa.har vulhub.har`):
+  - xvwa: SERIALIZED chỉ `query:r` (PHP); OPAQUE `cookie:PHPSESSID`.
+  - vulhub: OPAQUE `JSESSIONID`, `PHPSESSID`, `rememberMe`.
+  ⇒ `r` = TP. Referer: labeler KHÔNG gán ⇒ theo nhãn độc lập là FP.
+  - ✅ **CHỐT (user 2026-12-09): header `Referer` mang URL có tham số serialized ⇒ tính FP** (không gán nhãn). Lý do: giá trị là URL trang trước do trình duyệt tự chép sang, server không đọc nó như dữ liệu serialized; dữ liệu thật chỉ là tham số `r`. Áp dụng cho mọi HAR (mỗi lần trang có tham số serialized, request kế tiếp sẽ có Referer như vậy).
+  - KHÔNG đổi tool: tool vẫn quét Referer là quyết định cố ý (đã bỏ `referer`/`user-agent` khỏi `Ignore_header_name` để bắt JNDI/Log4Shell, note mục "Fix 4 gap thật"). FP này là cái giá đánh đổi, viết vào luận văn như vậy.
+  - ✅ **CHỐT (user 2026-12-09): cookie `rememberMe` Shiro ⇒ TÁCH RIÊNG làm "hạn chế", KHÔNG tính vào precision/recall** (không phải TP/FN trong bảng số).
+    - Lý do: bên ngoài là byte ngẫu nhiên (`41 24 f8 c7…`, IV AES) nên magic byte không thể thấy. Chỉ thấy được khi giải mã bằng khoá mặc định, mà thử khoá đã là bước xác nhận/khai thác CVE-2016-4437 ⇒ ngoài phạm vi "chỉ phát hiện".
+    - Luận văn PHẢI nói rõ: về bản chất đây là lỗ hổng RCE thật mà tool bỏ sót (FN về mặt bảo mật), không được giấu.
+    - Hướng phát triển (không làm trước 31/12): nhận dạng thụ động qua `Set-Cookie: rememberMe=deleteMe` (có trong mọi response `/doLogin` của `vulhub.har`), chỉ để gợi ý, không giải mã.
+    - Quy tắc chung: dữ liệu serialized bị một lớp mã hoá che (không đọc được bằng magic byte) ⇒ xếp vào mục hạn chế, không gán nhãn trong P/R.
+- Vì sao `r` chỉ weak, OOB 0:
+  - Indicator: chuỗi `unserialize()` có trong cả response gốc lẫn response sau mutate, vì nó là chữ mô tả tĩnh trên trang ⇒ tool đúng khi không coi là tín hiệu.
+  - XVWA không có thư viện Monolog/Laravel/Symfony; gadget duy nhất là class riêng `PHPObjectInjection::__wakeup` → `eval` (home.php), phpggc không có ⇒ chain mặc định không thể nổ. Minh hoạ "DETECT, không confirm".
+- Shiro `rememberMe` (user hỏi "mã hoá kiểu gì"): giải mã được cookie trong `vulhub.har` bằng openssl AES-128-CBC, khoá mặc định `kPH+bIxk5D2deZiIxcaaaA==` (theo README vulhub), IV = 16 byte đầu ⇒ plaintext bắt đầu `ac ed 00 05 73 72 … org.apache.shiro.subject.SimplePrincipalCollection`. Cấu trúc: Base64( IV(16) ‖ AES-CBC(Java serialized) ), 400 byte. Nếu tool thử khoá mặc định thì sẽ thấy được ⇒ chỉ ghi làm "hướng phát triển", không làm (freeze).
+- HAR Shiro có cookie `PHPSESSID` của XVWA (cùng host 127.0.0.1, cookie không tách theo cổng — đã biết). F5 trên trang sau login ⇒ trình duyệt gửi lại POST `/doLogin` (entries 2–5), cookie `rememberMe` có ở entries 3–5.
+
+## 2026-12-09 — Dựng lab bên thứ ba XVWA + Shiro (user: "ok tải đi, làm XVWA với Shiro trước")
+- Thư mục: `d:\Thesis\external_labs\`, ngang hàng `Thesis` và `Web vul env`. Mục đích: tách "lab người khác viết" khỏi lab tự viết. Code của app KHÔNG sửa.
+- [external_labs/docker-compose.yml](../external_labs/docker-compose.yml) là file của mình, chỉ khai báo image và cổng: XVWA `127.0.0.1:9101` (`/xvwa/`), Shiro `127.0.0.1:9102`. Bind 127.0.0.1 vì là app cố tình có lỗi; dùng cổng 91xx để không đụng 8081–8092.
+- **Shiro**: `vulhub/shiro:1.2.4`, pull OK. Code vulhub sparse-clone chỉ lấy `vulhub/shiro/CVE-2016-4437`. Form login có `rememberme`. Đăng nhập `admin:vulhub`.
+- **XVWA**: image `tuxotron/xvwa` KHÔNG pull được (manifest v1, Docker 29/containerd 2.1 bỏ hỗ trợ) ⇒ build lại từ chính Dockerfile của tuxotron (`xvwa_lamp_container`, đã đọc: ubuntu trusty + apt + `git clone s4n7h0/xvwa`, script vô hại) thành `xvwa-local:tuxotron`.
+  - Lần 1 container chết `exec /run.sh: no such file or directory` do git Windows đổi `.sh` sang CRLF ⇒ clone lại bằng `git -c core.autocrlf=false`, không sửa file nào.
+  - Code xvwa trong container: commit `fb30fa5` (12/09/2020); `php_object_injection/home.php:38` `$var1=unserialize($_REQUEST['r']);`.
+- Verify: xvwa `/xvwa/` 200, trang POI 200; shiro 302 → trang login. Chưa ghi HAR, chưa chạy tool.
+- User hỏi "sao ko login được": theo `access.log`/`error.log` trong container, 2 lần login (14:21:10, 14:21:14) bị 500 `Table 'xvwa.users' doesn't exist` vì làm TRƯỚC bước Setup/Reset. Sau setup, curl `admin:admin` → 302 + trang có "Logout" ⇒ login chạy được.
+- Quan sát (chưa sửa): lúc 14:22:57 có 33 POST `/xvwa/login.php` mà header **Referer** bị thay bằng gadget PHP (Laravel PendingBroadcast, Symfony ApcuAdapter, Monolog) cùng `control_probe_not_a_serialized_object_…` = tool/extension replay. Nghĩa là tool coi Referer là vector, vì URL trang trước chứa `?r=a:2:{…}`. Lần replay này chạy khi DB chưa setup (tất cả 500) ⇒ KHÔNG dùng được kết quả, phải làm lại.
+
 ## 2026-12-09 — Search dataset có nhãn cho deser (user: "chả có dataset mẫu nào cả, search xem có ko"). KHÔNG SỬA CODE.
 - Kết quả: **KHÔNG tìm thấy dataset HTTP/HAR công khai nào có nhãn insecure deserialization.**
   - Dataset HTTP có nhãn chung (CSIC 2010, CIC-IDS2017, HF `vyykaaa/*`) không có lớp deser. CIC-IDS2017 theo trang UNB chính thức chỉ có Brute Force/XSS/SQLi; một bài review nói nó "có insecure deserialization" là sai.
@@ -15,6 +245,17 @@
   - Mục 2 (app vuln/safe có HMAC) và mục 3 (OOB oracle, regression theo danh sách target) = ĐÃ CÓ: 6 cặp Web_vul_env, bản secure dùng HMAC/JSON, OOB, pair-HAR regression.
   - Mục 1 (lab của bên thứ ba) = đúng hướng Phase 6. Nhưng bảng của Gemini chưa kiểm chứng hết: DVNA dùng node-serialize (có issue CWE-502 trong repo); DVWA bản chính thức nhiều khả năng KHÔNG có module deser; XVWA, RailsGoat, WebGoat.NET, "vulhub python/pickle" chưa xác nhận được.
   - Sai về cách dùng tool: tool nhận HAR, KHÔNG tự crawl/"quét thẳng URL" ⇒ lab bên thứ ba vẫn phải thao tác tay trên trình duyệt để ghi HAR.
+- Đã đọc source/README từng lab (user: "xem tất cả các lab đi"). Tiêu chí: thao tác BÌNH THƯỜNG có tạo ra dữ liệu serialized trong HAR không (khung 11-04: nhãn = vector mang serialized).
+  - ✅ **XVWA** `vulnerabilities/php_object_injection/home.php`: nút "CLICK HERE" = `?r=a:2:{i:0;s:4:"XVWA";...}`; server `unserialize($_REQUEST['r'])`. Repo archived 11/2025.
+  - ✅ **RailsGoat** (wiki "Extras: Remote Code Execution"): form reset password có hidden `user = Base64.encode64(Marshal.dump(@user))`; `password_resets_controller` `Marshal.load`. Phải đi qua luồng quên mật khẩu.
+  - ⚠️ **WebGoat** `InsecureDeserializationTask.java`: POST `/InsecureDeserialization/task` param `token` → `ObjectInputStream.readObject`. Người dùng phải tự dán token mẫu của bài học.
+  - ⚠️ **Vulhub shiro CVE-2016-4437**: cookie `rememberMe` = Java serialized nhưng ĐÃ mã hoá AES ⇒ magic byte không thấy. Nhãn theo tài liệu = có, theo magic byte = opaque ⇒ cần user quyết cách tính.
+  - ❌ Thao tác thường KHÔNG có serialized (chỉ có khi attacker tự chế payload):
+    - **DVNA**: `/app/bulkproducts?legacy=true` upload file JSON thường, server `serialize.unserialize`.
+    - **Vulhub python/unpickle**: app không bao giờ set cookie `user`.
+    - **Vulhub fastjson 1.2.24 / jackson CVE-2017-7525**: chỉ có API, gọi bằng curl, JSON không `@type`, không có UI.
+  - ❌ **DVWA** bản chính thức: thư mục `vulnerabilities/` không có module deser.
+  - ❓ **WebGoat.NET** (jerryhoff, Mono cũ): danh sách `Content/` tới chữ R không thấy bài deser, chưa xác nhận hết.
 
 ## 2026-12-09 — Cài hook nhắc "grep note.md trước khi sửa/đề xuất" (user: "ok cài hook đi")
 - Hook `UserPromptSubmit` được thêm vào `d:\Thesis\Thesis\.claude\settings.local.json` và `d:\Thesis\.claude\settings.local.json` (để chạy được dù VSCode mở thư mục nào; trước đó chưa có file settings nào ở cả hai chỗ).

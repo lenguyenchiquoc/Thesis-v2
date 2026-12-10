@@ -184,5 +184,56 @@ class TestThresholdGapFixed(unittest.TestCase):
         self.assertIn(target, result)
 
 
+class TestBinaryStreamIsNotUrlDecoded(unittest.TestCase):
+    """Bug 2026-12-10 (RailsGoat `user`, PortSwigger "Ruby documented gadget chain" cookie):
+    after base64 the BFS also url-decoded the raw serialized bytes. A length byte 0x25 ('%')
+    followed by two hex-looking chars was "decoded" (o:%ActiveRecord -> o:\\xactiveRecord), the
+    corrupted child tied the real stream on score and collapse() kept it, chain became
+    [base64, url] and replay quote()d the gadget -> server got "%04%08..." instead of 04 08.
+
+    Byte layouts are built from the format specs, not from this code:
+      - Ruby Marshal format (docs.ruby-lang.org/en/master/marshal_rdoc.html): header 04 08,
+        'o' object, ':' symbol, a length 1..122 is stored as one byte n+5 -> 32 chars = 0x25.
+      - Java Object Serialization Spec ch.6: STREAM_MAGIC AC ED, VERSION 00 05,
+        TC_STRING 0x74 + 2-byte big-endian length -> 37 chars = 00 25."""
+
+    RUBY = b"\x04\x08o:" + bytes([32 + 5]) + b"ActiveRecord::Result::IndexedRow" + b"\x00"
+    JAVA = b"\xac\xed\x00\x05t\x00" + bytes([37]) + b"ab" + b"c" * 35
+
+    def _only(self, raw: bytes, encoded: str):
+        from Utility.transforms import rebuild
+        n = DataNormalizer(encoded)
+        cands = n.normalize()
+        self.assertIn(raw.decode("latin-1"), cands)
+        cand = raw.decode("latin-1")
+        return n, cand, n.get_transform_chain(cand), rebuild
+
+    def test_ruby_length_byte_0x25_is_not_url_decoded(self):
+        self.assertEqual(self.RUBY[4:7], b"%Ac")
+        n, cand, chain, rebuild = self._only(self.RUBY, base64.b64encode(self.RUBY).decode())
+        self.assertEqual([s["op"] for s in chain], ["base64"])
+        self.assertNotIn(urllib.parse.unquote(cand, encoding="latin-1"), n.normalize())
+
+    def test_java_tc_string_length_0x25_is_not_url_decoded(self):
+        self.assertEqual(self.JAVA[6:9], b"%ab")
+        _, _, chain, _ = self._only(self.JAVA, base64.b64encode(self.JAVA).decode())
+        self.assertEqual([s["op"] for s in chain], ["base64"])
+
+    def test_replayed_gadget_reaches_the_server_as_raw_marshal(self):
+        encoded = base64.b64encode(self.RUBY).decode()
+        _, _, chain, rebuild = self._only(self.RUBY, encoded)
+        gadget = "\x04\x08o:\x0bObject\x06:\t@cmdI\"\x0bwhoami\x06:\x06ET"
+        sent = rebuild(encoded, chain, gadget)
+        self.assertEqual(base64.b64decode(sent), gadget.encode("latin-1"))
+
+    def test_url_encoded_base64_cookie_is_still_url_decoded_first(self):
+        raw = self.JAVA + b"\xfb\xff"
+        b64 = base64.b64encode(raw).decode()
+        self.assertTrue("+" in b64 or "/" in b64)
+        cookie = urllib.parse.quote(b64, safe="")
+        _, _, chain, _ = self._only(raw, cookie)
+        self.assertEqual([s["op"] for s in chain], ["url", "base64"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

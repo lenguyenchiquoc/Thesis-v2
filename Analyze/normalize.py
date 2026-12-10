@@ -114,12 +114,21 @@ class DataNormalizer:
     def _generate_decodes(self, value: str) -> list[tuple[dict, str]]:
         results: list[tuple[dict, str]] = []
         is_jwt_shaped = bool(re.match(r'^[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]*$', value))
-        try:
-            ud = urllib.parse.unquote(value, encoding='latin-1')
-            if ud != value and ud.strip():
-                results.append(self._trimmed(transforms.url_step(value), ud))
-        except:
-            pass
+        # A raw serialized stream (same magic list _serialized_score rewards) is a final binary
+        # form: a '%' inside it is a length/data byte (Ruby Marshal: 32-char string -> 0x25;
+        # Java TC_STRING: 37 chars -> 00 25), never percent-encoding. Url-decoding it corrupted
+        # the stream, the corrupted copy tied on score and won collapse(), and replay quote()d the
+        # gadget (bug 2026-12-10, RailsGoat `user` / PortSwigger Ruby lab cookie).
+        is_binary_stream = value.encode('latin-1', errors='ignore').startswith(tuple(
+            signatures.JAVA_MAGIC_BYTES + signatures.PICKLE_MAGIC_BYTES
+            + signatures.RUBY_MAGIC_BYTES + signatures.DOTNET_MAGIC_BYTES))
+        if not is_binary_stream:
+            try:
+                ud = urllib.parse.unquote(value, encoding='latin-1')
+                if ud != value and ud.strip():
+                    results.append(self._trimmed(transforms.url_step(value), ud))
+            except:
+                pass
         if not is_jwt_shaped:
             try:
                 val = value.replace('-', '+').replace('_', '/').rstrip('=')

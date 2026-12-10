@@ -317,9 +317,30 @@ class ReplayRequest:
         re.compile(r"\b\d{13}\b"),
     ]
 
+    # Per-render anti-CSRF tokens and CSP nonces (2026-12-10, RailsGoat: the benign Marshal helper got
+    # the same login page back with only a new `authenticity_token`, and content-diff called it strong —
+    # the risk note ~2727 foresaw). Only the VALUE is masked, only for well-known token names, so any
+    # other change on the page (an admin link, a hidden `role` field) still counts.
+    _CSRF_NAMES = (r"(?:authenticity_token|csrf|_csrf|csrf[-_]?token|csrftoken|csrfmiddlewaretoken"
+                   r"|__RequestVerificationToken|_token|xsrf|_xsrf|xsrf[-_]?token)")
+    VOLATILE_TOKEN_PATTERNS = [
+        # name="…" … value|content="TOKEN"  (Rails, PortSwigger, Django, Laravel, <meta name="csrf-token">)
+        (re.compile(r"""(?i)(\bname\s*=\s*["']%s["'][^>]*?\b(?:value|content)\s*=\s*["'])[^"']*""" % _CSRF_NAMES),
+         r"\1<volatile>"),
+        # value="TOKEN" … name="…"  (attribute order reversed, e.g. ASP.NET __RequestVerificationToken)
+        (re.compile(r"""(?i)(\b(?:value|content)\s*=\s*["'])[^"']*(["'][^>]*?\bname\s*=\s*["']%s["'])""" % _CSRF_NAMES),
+         r"\1<volatile>\2"),
+        # "csrfToken":"TOKEN" in a JSON body
+        (re.compile(r"""(?i)("%s"\s*:\s*")[^"]*""" % _CSRF_NAMES), r"\1<volatile>"),
+        # <script nonce="…">, <style nonce="…">
+        (re.compile(r"""(?i)(\bnonce\s*=\s*["'])[^"']*"""), r"\1<volatile>"),
+    ]
+
     def _strip_volatile(self, text: str) -> str:
         for pattern in self.VOLATILE_PATTERNS:
             text = pattern.sub("<volatile>", text)
+        for pattern, repl in self.VOLATILE_TOKEN_PATTERNS:
+            text = pattern.sub(repl, text)
         return text
 
     @staticmethod

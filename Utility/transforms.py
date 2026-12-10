@@ -64,11 +64,36 @@ def url_step(parent: str) -> Step:
     return {"op": "url", "safe": "".join(safe), "lower": lower}
 
 
+def _detect_wrap(parent: str):
+    """MIME-style line-wrapped base64 (Ruby Base64.encode64 = 60 chars + "\\n"; a browser form
+    turns it into "\\r\\n"). Returns how to re-wrap so the round trip is byte-identical, or None
+    if there are no line breaks or they are irregular (then the step stays lossy and is refused)."""
+    if "\n" not in parent:
+        return None
+    eol = "\r\n" if "\r\n" in parent else "\n"
+    eol_end = parent.endswith(eol)
+    body = parent[:-len(eol)] if eol_end else parent
+    lines = body.split(eol)
+    if any("\r" in ln or "\n" in ln for ln in lines) or not all(lines):
+        return None
+    if len(lines) == 1:
+        return {"eol": eol, "eol_end": eol_end}
+    width = len(lines[0])
+    if any(len(ln) != width for ln in lines[:-1]) or len(lines[-1]) > width:
+        return None
+    return {"wrap": width, "eol": eol, "eol_end": eol_end}
+
+
 def base64_step(parent: str, gz: bool = False) -> Step:
-    urlsafe = "-" in parent or "_" in parent
-    body = parent.rstrip("=")
-    pad = parent.endswith("=") or (len(body) % 4 == 0 and not urlsafe)
-    return {"op": "base64_gzip" if gz else "base64", "urlsafe": urlsafe, "pad": pad}
+    wrap = _detect_wrap(parent)
+    flat = parent.replace("\r", "").replace("\n", "") if wrap else parent
+    urlsafe = "-" in flat or "_" in flat
+    body = flat.rstrip("=")
+    pad = flat.endswith("=") or (len(body) % 4 == 0 and not urlsafe)
+    step = {"op": "base64_gzip" if gz else "base64", "urlsafe": urlsafe, "pad": pad}
+    if wrap:
+        step.update(wrap)
+    return step
 
 
 def hex_step(parent: str) -> Step:
@@ -93,7 +118,7 @@ def json_step(parent: str, path: list) -> Step:
 
 
 def _b64_decode(s: str) -> bytes:
-    val = s.replace("-", "+").replace("_", "/").rstrip("=")
+    val = s.replace("\r", "").replace("\n", "").replace("-", "+").replace("_", "/").rstrip("=")
     if len(val) % 4:
         val += "=" * (4 - len(val) % 4)
     return base64.b64decode(val, validate=False)
@@ -102,7 +127,16 @@ def _b64_decode(s: str) -> bytes:
 def _b64_encode(data: bytes, step: Step) -> str:
     out = base64.urlsafe_b64encode(data) if step.get("urlsafe") else base64.b64encode(data)
     text = out.decode("ascii")
-    return text if step.get("pad", True) else text.rstrip("=")
+    if not step.get("pad", True):
+        text = text.rstrip("=")
+    eol = step.get("eol")
+    if eol:
+        width = step.get("wrap")
+        if width:
+            text = eol.join(text[i:i + width] for i in range(0, len(text), width))
+        if step.get("eol_end"):
+            text += eol
+    return text
 
 
 def _json_get(obj, path):

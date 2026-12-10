@@ -1,0 +1,21 @@
+{
+  "target": "127.0.0.1:9102",
+  "disclaimer": "All findings are Suspected — the tool flags candidates and never auto-confirms; verify each manually.",
+  "stats": {
+    "vectors_scanned": 29,
+    "after_filter": 0,
+    "findings": 0,
+    "dynamic_strong": 0,
+    "oob": {
+      "status": "no_canaries",
+      "base_domain": "oob.ethicquocthesis.id.vn",
+      "tokens_polled": 0,
+      "confirmed": 0,
+      "detail": "OOB configured, but no OOB canary was sent in this scan — nothing to poll"
+    },
+    "started_at": "2026-12-09T21:34:01+07:00",
+    "finished_at": "2026-12-09T21:34:01+07:00",
+    "duration_seconds": 0
+  },
+  "findings": []
+}

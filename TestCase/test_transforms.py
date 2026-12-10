@@ -185,6 +185,68 @@ class TestLossyStepsAreRefusedNotGuessed(unittest.TestCase):
         self.assertIn("Cannot faithfully rebuild", result["reason"])
 
 
+def _wrap(b64: str, width: int, eol: str) -> str:
+    return eol.join(b64[i:i + width] for i in range(0, len(b64), width))
+
+
+class TestLineWrappedBase64IsRebuiltNotRefused(unittest.TestCase):
+    """RailsGoat (2026-12-10): hidden field `user = Base64.encode64(Marshal.dump(@user))`. Ruby's
+    encode64 wraps every 60 chars with "\\n" (+ a trailing "\\n"); the browser submits the form with
+    "\\r\\n", so the DevTools HAR keeps `...%0D%0A...`. Re-encoding dropped the breaks, mark_if_lossy
+    flagged the step and all 3 Ruby attempts were skipped. The wrap is formatting, not lost data."""
+
+    MARSHAL = b"\x04\x08o:\tUser\x06:\n@nameI\"\tjohn\x06:\x06ET" + bytes(range(256)) * 2
+
+    def _form_slot(self, eol: str) -> str:
+        import urllib.parse
+        return urllib.parse.quote(_wrap(base64.b64encode(self.MARSHAL).decode(), 60, eol) + eol, safe="")
+
+    def _marshal_chain(self, slot: str):
+        cleaned = cleanfilter([{"source": "t", "url": "http://x/", "method": "POST",
+                                "location": "form_body", "name": "user", "value": slot}])._clean_all()[0]
+        norm = DataNormalizer(cleaned["cleaned_value"])
+        candidate = next(c for c in norm.normalize() if c.startswith("\x04\x08"))
+        return candidate, list(cleaned["clean_steps"]) + norm.get_transform_chain(candidate)
+
+    def test_crlf_wrapped_form_value_round_trips_and_is_not_lossy(self):
+        slot = self._form_slot("\r\n")
+        self.assertEqual(slot.count("%0D%0A"), -(-len(base64.b64encode(self.MARSHAL)) // 60))
+        candidate, chain = self._marshal_chain(slot)
+        self.assertFalse(any(s.get("lossy") for s in chain))
+        b64 = [s for s in chain if s["op"] == "base64"][0]
+        self.assertEqual((b64["wrap"], b64["eol"]), (60, "\r\n"))
+        self.assertEqual(rebuild(slot, chain, candidate), slot)
+
+    def test_mutation_is_rewrapped_like_the_original(self):
+        import urllib.parse
+        slot = self._form_slot("\r\n")
+        candidate, chain = self._marshal_chain(slot)
+        gadget = "\x04\x08" + "G" * 700
+        sent = urllib.parse.unquote(rebuild(slot, chain, gadget))
+        self.assertTrue(sent.endswith("\r\n"))
+        lines = sent[:-2].split("\r\n")
+        self.assertTrue(all(len(ln) == 60 for ln in lines[:-1]))
+        self.assertLessEqual(len(lines[-1]), 60)
+        self.assertNotIn("\n", sent.replace("\r\n", ""))
+        self.assertEqual(base64.b64decode(sent), gadget.encode("latin-1"))
+
+    def test_lf_wrapped_value_round_trips(self):
+        slot = _wrap(base64.b64encode(self.MARSHAL).decode(), 60, "\n")
+        step = transforms.base64_step(slot)
+        child = transforms.forward(step, slot)
+        transforms.mark_if_lossy(step, slot, child)
+        self.assertFalse(step.get("lossy"))
+        self.assertEqual(transforms.inverse(step, child, slot), slot)
+
+    def test_irregular_line_breaks_are_still_refused(self):
+        flat = base64.b64encode(self.MARSHAL).decode()
+        slot = flat[:50] + "\n" + flat[50:120] + "\n" + flat[120:]
+        step = transforms.base64_step(slot)
+        child = transforms.forward(step, slot)
+        transforms.mark_if_lossy(step, slot, child)
+        self.assertTrue(step.get("lossy"))
+
+
 class TestSendSubstitutesIntoTheOriginalRequest(unittest.TestCase):
 
     def test_form_body_keeps_other_params_byte_identical(self):

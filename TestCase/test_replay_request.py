@@ -168,6 +168,52 @@ class TestLikelyVulnerableWeighting(unittest.TestCase):
         self.assertEqual(indicators, [], "Khac biet duy nhat la timestamp -> khong co indicator nao")
         self.assertFalse(strong)
 
+    # 2026-12-10, RailsGoat `POST /password_resets`: the benign "Marshal.dump helper" attempt came back
+    # 200 with the very same login page except the per-render Rails CSRF token, and the content-diff
+    # branch called it strong (risk foreseen in note ~2727: CSRF/nonce not in VOLATILE_PATTERNS).
+    # Token markup below follows each framework's own output.
+    # Real pages are long (RailsGoat login 16 780 chars), so a token is a tiny, localized edit and the
+    # content-diff similarity stays above the threshold — that is exactly the branch that misfired.
+    PAGE_FILLER = "<nav>" + "<li><a href=/page>Menu entry</a></li>" * 120 + "</nav>"
+
+    def _token_only_diff(self, base_body, mut_body):
+        base_body, mut_body = self.PAGE_FILLER + base_body, self.PAGE_FILLER + mut_body
+        baseline = sample(status=200, length=len(base_body), body_sample=base_body)
+        mutated = sample(status=200, length=len(mut_body), body_sample=mut_body)
+        return self.r._compare(baseline, mutated)
+
+    def test_rails_authenticity_token_only_diff_is_not_flagged(self):
+        page = '<form action="/login"><input type="hidden" name="authenticity_token" value="{}" autocomplete="off" /><input name="email"></form>'
+        indicators, strong = self._token_only_diff(
+            page.format("EISiDOOvRmT5F7lCF6QzLCcklV3w0uhpgx0v3c7ArKJ8xcOieZFrD0siJBw8sI4XrzyHyDTvef4XokmvV6JcDw"),
+            page.format("ZHGATb9vnOTraseNB439OiK09SUuFOa6vsQS_MbVK1gIMOHjJVGxj1lfWtMsmUABqqznsOopdy0qe3SOX7fb9Q"))
+        self.assertFalse(strong)
+        self.assertEqual(indicators, [])
+
+    def test_csrf_meta_tag_and_script_nonce_only_diff_is_not_flagged(self):
+        page = '<head><meta name="csrf-token" content="{0}" /><script nonce="{1}">x()</script></head><p>hi</p>'
+        _, strong = self._token_only_diff(page.format("aaaaBBBBccccDDDD1111", "n0nceA1"),
+                                          page.format("zzzzYYYYxxxxWWWW9999", "n0nceZ9"))
+        self.assertFalse(strong)
+
+    def test_portswigger_django_dotnet_value_before_name_tokens_are_masked(self):
+        page = ('<input required type="hidden" name="csrf" value="{0}">'
+                '<input type="hidden" name="csrfmiddlewaretoken" value="{0}">'
+                '<input value="{0}" name="__RequestVerificationToken" type="hidden" />')
+        _, strong = self._token_only_diff(page.format("Q1w2E3r4T5y6U7i8O9p0Aa"), page.format("Zz9Yy8Xx7Ww6Vv5Uu4Tt3S"))
+        self.assertFalse(strong)
+
+    def test_real_change_next_to_a_token_is_still_strong(self):
+        page = '<input type="hidden" name="csrf" value="{0}"><p>My Account: wiener</p>{1}'
+        _, strong = self._token_only_diff(page.format("Q1w2E3r4T5y6U7i8O9p0Aa", ""),
+                                          page.format("Zz9Yy8Xx7Ww6Vv5Uu4Tt3S", "<a href=/admin>Admin panel</a>"))
+        self.assertTrue(strong, "masking the token must not hide the admin link")
+
+    def test_non_token_hidden_field_change_is_still_strong(self):
+        page = '<input type="hidden" name="role" value="{}"><p>profile</p>'
+        _, strong = self._token_only_diff(page.format("user"), page.format("admin"))
+        self.assertTrue(strong)
+
     def test_minor_length_change_is_observation_not_strong(self):
         baseline = sample(status=200, length=3307, body_sample="A" * 100)
         mutated = sample(status=200, length=3376, body_sample="A" * 100)

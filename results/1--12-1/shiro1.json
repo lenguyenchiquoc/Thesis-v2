@@ -1,0 +1,46 @@
+{
+  "disclaimer": "All findings are Suspected — the tool flags candidates and never auto-confirms; verify each manually.",
+  "findings": [
+    {
+      "attempts": [],
+      "confidence": "Low",
+      "evidence": "static-only",
+      "exploit_type": null,
+      "indicators": [],
+      "location": "cookie",
+      "method": "GET",
+      "mutations_count": 0,
+      "name": "rememberMe",
+      "normalized": [
+        "s3DG6lY4oSMwJp6y1aj/t37WUY4+439XrbF04njIbMqjKKO0CdqI+pyVZxjtChRsYnjhHXz/OoZ0yfER0eWZhrs8urhx2SclkmYQjhbtN1yd7k4ostcC53K5pq/EfBJNZ2GaU9VTat5+yv0ahTEBC8uBQG8uF11t6xswvt2M3a+ojwaV76M3KsZbmAXNgnSEoFhsJSODFdIZp5uH2LndH/h/QuiwNL3SPdfFvSwEDBNCtHt8/lIdnLl8gL7giMvpO6AgYrpYi1ajzZ7+Pyjtzo3uFIzMD9boW5JsKEeWlpcCT7HSWtaCQceMjWV/WywE0eFd6sH0hRU9dtzJoI5m+VuCuHEY1hkzgfLtD79l/+ad+6yRizKTDxazPy5nc4iAYCeCcfDerUX5RCoB3CrlyWqLx45tJu1hvATFqDRq6fgjFifWFdZfaywrRYhMM4KzJNeUtwvOvSB66r1Fr3HnWR0+Q2orjC48F6JgB4oaOjZsxdB2zXFEoJc9tJR+/Vzn2JczlcRJ5r1oT9isfgLMwA=="
+      ],
+      "notes": "",
+      "occurrences": 2,
+      "oob_attempts": [],
+      "oob_token": "771f22428269",
+      "severity": "Low",
+      "severity_note": null,
+      "subtype": null,
+      "suggested_probe": "unknown",
+      "type": "Unknown",
+      "url": "http://127.0.0.1:9102/"
+    }
+  ],
+  "stats": {
+    "after_filter": 1,
+    "duration_seconds": 0,
+    "dynamic_strong": 0,
+    "findings": 1,
+    "finished_at": "2026-12-10T20:13:52+07:00",
+    "oob": {
+      "base_domain": "oob.ethicquocthesis.id.vn",
+      "confirmed": 0,
+      "detail": "OOB configured, but no OOB canary was sent in this scan — nothing to poll",
+      "status": "no_canaries",
+      "tokens_polled": 0
+    },
+    "started_at": "2026-12-10T20:13:52+07:00",
+    "vectors_scanned": 20
+  },
+  "target": "127.0.0.1:9102"
+}

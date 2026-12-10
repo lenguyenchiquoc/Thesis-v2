@@ -179,6 +179,7 @@ async function setScan(state) { await chrome.storage.local.set({ scan: state });
 // server for the result — so neither the service worker nor the popup needs to
 // stay alive through a long scan.
 async function runScan(tabId, server, oob, replay) {
+  chrome.action.setBadgeText({ text: "" });          // clear the previous scan's badge
   await setScan({ status: "scanning", phase: "Building HAR…", server });
   const har = await stopCapture(tabId);
   const count = har.log.entries.length;
@@ -195,10 +196,118 @@ async function runScan(tabId, server, oob, replay) {
     if (data.error || !data.job_id) throw new Error(data.error || "no job id");
     await setScan({ status: "scanning", phase: `Captured ${count} requests — scanning…`, count,
                     server, job: data.job_id });
+    startWatch();
   } catch (e) {
     await setScan({ status: "error", error: String((e && e.message) || e) });
   }
 }
+
+// ---- finish watcher + notification (2026-12-10, user: popup closed while watching YouTube ⇒
+// nothing told them the report was ready). Before, ONLY the open popup polled /result, so with
+// the popup closed nobody noticed the job had finished. The service worker now polls too:
+//  - every 2 s; each loop calls chrome.storage (an extension API), which resets the 30 s idle
+//    timer, so the worker stays up for the whole scan;
+//  - a 30 s alarm (Chrome's minimum) restarts the loop if the worker was killed anyway.
+// Whoever sees "done" first (this loop or the open popup) writes the same `scan` key; the
+// notification is raised from storage.onChanged, so it fires exactly once per finished scan.
+const WATCH_ALARM = "eq-watch-job";
+let watchingJob = null;   // job polled by THIS worker instance (guards against a second loop)
+
+function startWatch() {
+  chrome.alarms.create(WATCH_ALARM, { periodInMinutes: 0.5 });
+  watchJob();
+}
+
+async function watchJob() {
+  const { scan } = await chrome.storage.local.get("scan");
+  if (!scan || scan.status !== "scanning" || !scan.job) { chrome.alarms.clear(WATCH_ALARM); return; }
+  if (watchingJob === scan.job) return;
+  watchingJob = scan.job;
+  try {
+    for (;;) {
+      const { scan: cur } = await chrome.storage.local.get("scan");
+      if (!cur || cur.status !== "scanning" || cur.job !== watchingJob) break;   // finished elsewhere / new scan
+      let job = null;
+      try {
+        const r = await fetch(`${cur.server}/result?job=${cur.job}`);
+        if (r.ok) job = await r.json();
+      } catch (_) { /* server busy or restarting — try again next round */ }
+      if (job && job.status === "done") {
+        await chrome.storage.local.set({ scan: { status: "done", data: job.result }, scanFinishedAt: Date.now() });
+        break;
+      }
+      if (job && job.status === "error") {
+        await chrome.storage.local.set({ scan: { status: "error", error: job.error }, scanFinishedAt: Date.now() });
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+  } finally {
+    watchingJob = null;
+  }
+  chrome.alarms.clear(WATCH_ALARM);
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === WATCH_ALARM) watchJob(); });
+watchJob();   // worker (re)started mid-scan: resume
+
+// Audible cue that does NOT depend on Windows notification settings (2026-12-10: on the user's PC
+// toasts are off — ToastEnabled=0 — so the notification showed nothing and made no sound; only the
+// badge changed). A service worker has no DOM, so the sound plays in an offscreen document.
+async function playSound(kind) {
+  try {
+    const url = chrome.runtime.getURL("offscreen.html");
+    const open = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] });
+    if (!open.length) {
+      await chrome.offscreen.createDocument({
+        url: "offscreen.html", reasons: ["AUDIO_PLAYBACK"],
+        justification: "Play a short sound when an EthicalQuoc scan finishes",
+      });
+    }
+    const msg = { target: "offscreen", cmd: "play", sound: kind };
+    try {
+      await chrome.runtime.sendMessage(msg);
+    } catch (_) {   // document still loading its script — one short retry
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await chrome.runtime.sendMessage(msg);
+    }
+  } catch (e) {
+    console.warn("[EthicalQuoc] could not play sound:", e);
+  }
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !changes.scan) return;
+  const before = changes.scan.oldValue, after = changes.scan.newValue;
+  if (!before || before.status !== "scanning" || !after) return;
+  if (after.status === "done") {
+    const s = (after.data && after.data.stats) || {};
+    const oob = s.oob && s.oob.status === "ran" ? ` · OOB confirmed ${s.oob.confirmed || 0}` : "";
+    chrome.action.setBadgeBackgroundColor({ color: "#16a34a" });
+    chrome.action.setBadgeText({ text: String(s.findings ?? "✓") });
+    playSound("done");
+    chrome.notifications.create("eq-scan-done", {
+      type: "basic", iconUrl: "icons/icon128.png", priority: 2,
+      title: "EthicalQuoc — scan finished",
+      message: `${s.findings ?? 0} finding(s) · ${s.dynamic_strong ?? 0} dynamic-strong${oob}`,
+      contextMessage: "Click to open the report",
+    });
+  } else if (after.status === "error") {
+    chrome.action.setBadgeBackgroundColor({ color: "#dc2626" });
+    chrome.action.setBadgeText({ text: "!" });
+    playSound("error");
+    chrome.notifications.create("eq-scan-failed", {
+      type: "basic", iconUrl: "icons/icon128.png", priority: 2,
+      title: "EthicalQuoc — scan failed",
+      message: String(after.error || "unknown error"),
+    });
+  }
+});
+
+chrome.notifications.onClicked.addListener((id) => {
+  chrome.notifications.clear(id);
+  if (id === "eq-scan-done") chrome.tabs.create({ url: chrome.runtime.getURL("results.html") });
+});
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   (async () => {

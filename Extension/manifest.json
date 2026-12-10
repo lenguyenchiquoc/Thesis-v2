@@ -3,7 +3,8 @@
   "name": "EthicalQuoc Capture",
   "version": "1.0",
   "description": "Capture browser traffic and scan it for insecure deserialization with the local EthicalQuoc server. No DevTools needed.",
-  "permissions": ["debugger", "tabs", "storage", "unlimitedStorage", "downloads"],
+  "permissions": ["debugger", "tabs", "storage", "unlimitedStorage", "downloads", "notifications", "alarms", "offscreen"],
+  "icons": { "128": "icons/icon128.png" },
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "popup.html",

@@ -1,5 +1,127 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+## 2026-12-11 — ✍️ Luận văn: thêm mục giới hạn "ngưỡng oracle tự đặt" (user: "ok chọn A, viết đoạn giới hạn vào luận văn đi").
+- Quyết định: **phương án A** — KHÔNG lấp khe hở giữa 2 ngưỡng `_compare`, giữ 0.8 / 0.5, chỉ ghi giới hạn. Căn cứ: phân tích độ nhạy ngay dưới (lấp khe hở ⇒ +1 FP Java secure; dải similarity sink/không-sink chồng nhau).
+- [report/main.tex](../report/main.tex) mục `\subsection{Limitations}`: thêm bullet "The replay oracle uses hand-set thresholds", đặt sau bullet OOB, trước "Platform constraints". Nội dung: 2 ngưỡng tự đặt + chỉnh được trong config.json; độ nhạy 1.098 attempt (vùng 0.70–0.85 × ≥0.4 ⇒ 30–31/34 sink, 0 FP); khe hở (8 attempt sink, 6 attempt Java secure, chồng nhau ⇒ để nguyên); control probe yếu trên JSON ngắn; lab vẫn strong nhờ attempt khác/OOB, target không có 2 thứ đó ⇒ weak; phân tích chỉ trên lab, body JSON ngắn.
+- Biên dịch thử pdflatex ra scratchpad: không lỗi. `main.pdf` trong report/ CHƯA build lại.
+
+## 2026-12-10/11 đêm — 📊 PHÂN TÍCH ĐỘ NHẠY 2 ngưỡng `_compare` (user: "làm bước 1 đi"). KHÔNG SỬA CODE TOOL.
+- Lý do: user nhận xét 0.8 / 0.5 là tự đặt; note không có căn cứ nào (grep "độ nhạy/sensitivity" = 0). Dựa trên: sink theo code lab (note ~348), ngưỡng trong `config.json` (note ~1443).
+- Cách làm (scratchpad `sens/`):
+  - `record_run.py`: monkeypatch `ReplayRequest.replay`/`_compare` lúc chạy, ghi NGUYÊN đầu vào `_compare` (baseline/mutated/control, body tới 20.000 ký tự, giá trị chèn). Mã nguồn tool không đổi.
+  - `run_all.sh`: CLI WSL trên 12 HAR DevTools `results/webvul/*_devtools.har` (lab Docker sống; restart `node-vuln-app` trước để prototype sạch). Kết quả CLI như mọi lần: Java 26/7/5, PHP 12/6/6, Python 10/6/6, Ruby 8/5/5, Node 14/7/6, .NET 14/6/0; secure PHP/Python/Ruby/.NET 0 finding, Node secure 1, Java secure 26/0/0.
+  - `sweep.py`: gọi `_compare` THẬT với lưới similarity {0.5…0.99} × length {0.1…2.0}. 1.098 attempt, 109 finding, 8 lab có finding. Kiểm: ở (0.8, 0.5) tính lại khớp 100% quyết định lúc quét (0 lệch).
+  - Nhãn: 34 sink in-band theo code + 4 sink mù `import-async` (tính riêng); mọi thứ khác (kể cả Java secure) = không phải sink. Chỉ đo tín hiệu in-band; OOB độc lập ngưỡng nên không tính.
+- **Kết quả mức finding (sink bắt được / 34 | finding không phải sink bị strong):**
+  - Mặc định (0.8, 0.5): **30/34 | 0**. 4 sink thiếu in-band đều có OOB bù trong report: Node `dashboard`/`profile` cookie (response không đổi), Node `import-yaml` (bị control hạ, xem dưới), Ruby `import-config`.
+  - **Vùng ổn định: similarity 0.7–0.85 × length 0.4–2.0 ⇒ 30–31 | 0.** Ngưỡng hiện tại nằm trong vùng này.
+  - length ≤ 0.3 ⇒ +1 FP (Java secure `webhook/config`). similarity ≤ 0.6 ⇒ +FP Java secure và MẤT Node `import`/`restore-prefs`, Python `import-config` (ngưỡng similarity dùng chung cho control probe: hạ ngưỡng ⇒ control hạ cấp nhiều hơn). similarity ≥ 0.9 ⇒ mất Node `import`/`restore-prefs` (sim 0.864); ≥ 0.95 mất thêm 3–4 sink.
+  - Mức attempt nhạy hơn: strong trên sink 214 (mặc định) → 179 (sim 0.9) → 160 (0.95); trên không-sink 0 trong vùng ổn định, 1–6 ngoài vùng.
+- **Khe hở (cùng status, không từ khoá lỗi, |Δlen| ≤ 50%, sim < 0.8) — 31 attempt:**
+  - 17 attempt sink được nhánh "object lạ" (`_new_object_classes`) cứu ⇒ strong.
+  - **8 attempt sink bị bỏ weak**, sim 0.660–0.784: PHP Monolog `dashboard.php` ×2 (0.747) & `cart.php` ×2 (0.783) [`{"ok": true}`], Ruby YAML `OpenStruct cmd="whoami"` (0.784), Python `os.system` `import` (0.660), Java `plugin/config` ×2 (0.661). Mọi finding này vẫn strong nhờ attempt khác/OOB.
+  - **6 attempt KHÔNG phải sink, đúng là weak**, sim 0.562–0.698: Java SECURE `webhook/config` trả lại tên class trong `channelType` (echo tên class, không khởi tạo; `_is_mere_reflection` không bắt vì giá trị chèn là cả JSON).
+  - ⇒ Dải similarity của 2 nhóm CHỒNG NHAU (sink 0.660 < không-sink 0.698) ⇒ không ngưỡng similarity nào tách sạch. **Lấp khe hở (phương án B) sẽ thêm 1 FP trên Java secure** ⇒ dữ liệu ủng hộ phương án A (giữ nguyên, ghi giới hạn).
+- **Phát hiện phụ (giới hạn control probe, KHÔNG sửa):** Node `import-yaml` `!!js/function`: mutated `{"name":null,"hooks":1,"output":["root\n"]}` (lệnh chạy, in `root`) nhưng control junk `{"name":null,"hooks":0,"output":[]}` giống 0.923 ≥ 0.8, cùng 200 ⇒ bị hạ weak. Body JSON ngắn ⇒ junk và payload thật dễ "giống" nhau. Finding vẫn strong + Critical nhờ OOB. Chưa có note cũ về ca này.
+- Giới hạn của phân tích: chỉ 12 lab tự dựng (8 có finding), body JSON ngắn chiếm đa số; chưa có trang HTML dài; 1 lần chạy (không lặp để đo biến động).
+
+## 2026-12-10 khuya — 🔍 ĐÃ TRUY: vì sao attempt Monolog `system`/`passthru` + curl bị `weak` dù body có `{"ok": true}`. KHÔNG SỬA CODE, chờ user.
+- Phạm vi: 4 attempt trong `results/12-10-1/test3.json` (PHP :8082): `dashboard.php` cookie `session` ×2, `cart.php` form `cart` ×2. Finding vẫn strong + Critical nhờ attempt khác + OOB.
+- Dữ liệu thật:
+  - dashboard: baseline `{"username":"wiener","role":"user"}` (35 byte) → mutated `{"username":"unknown","role":"user"}{"ok": true}` (48 byte).
+  - cart: 54 → 66 byte, owner `wiener`→`unknown`, items/total về 0, đuôi `{"ok": true}`.
+- **Gốc: khe hở giữa 2 ngưỡng trong `_compare`** ([replay_request.py:425-472](Replay/replay_request.py#L425)). Cùng status 200, không từ khoá lỗi, nên chỉ còn 2 nhánh có thể đặt strong:
+  - Nhánh độ dài (:426) cần đổi > `length_change_ratio` 0.5. Thực tế: dashboard +37%, cart +22% ⇒ không đạt ⇒ chỉ ghi "Observation … verify manually" (:439-444, không đặt strong).
+  - Nhánh nội dung (:465) cần similarity ≥ `content_similarity_threshold` 0.8 ("thay đổi nhỏ, cục bộ"). Thực tế: dashboard 0.747, cart 0.783 ⇒ không đạt.
+  - ⇒ Thay đổi "quá lớn để là nhỏ, quá nhỏ để là lớn" ⇒ không nhánh nào bắt ⇒ weak. Control probe không liên quan (chỉ chạy khi đã strong, :483).
+- Tái hiện bằng `_compare` thật (control=None): dashboard system+curl ⇒ weak (sim 0.747); dashboard exec+curl `{"username":"unknown",...}` 36 byte ⇒ STRONG (sim 0.873); cart system+curl ⇒ weak (sim 0.783).
+- Vì sao trước 5/12 các attempt này strong: collector cũ `<token>.oob.test` từ chối TCP ⇒ curl không in gì ⇒ body chỉ đổi `wiener→unknown` (+1 byte, sim 0.87) ⇒ nhánh nội dung bắt. Collector VPS trả `{"ok": true}` ⇒ body dài thêm ⇒ sim tụt dưới 0.8 (note ~846, ~1607).
+- Không tìm thấy quyết định cũ nào trong note về khe hở này (grep "vùng chết/dead zone/khe hở" = 0). Ngưỡng 0.5/0.8 chuyển ra `config.json` 2026-11-28 (note ~1443), giữ nguyên giá trị.
+- Ảnh hưởng: ở 12 lab KHÔNG đổi finding nào. Rủi ro lý thuyết: target có body ngắn, lệnh chạy làm body đổi vừa phải, và OOB bị chặn ⇒ có thể ra weak thay vì strong (FN cấp finding). Chưa thấy ca thật.
+
+## 2026-12-10 khuya — Đọc `results/12-10-1` (extension, 12 lab Web_vul_env, test1-12, 21:20–21:59, sau mọi fix hôm nay) + so với `results/8-12-1`. KHÔNG SỬA CODE.
+- Ghép cổng: test1 Java :8081 · test2 Java secure :8087 · test3 PHP :8082 · test4 PHP secure :8092 · test5 Python :8083 · test6 Python secure :8084 · test7 Ruby :8085 · test8 Ruby secure :8086 · test9 Node :8088 · test10 Node secure :8089 · test11 .NET :8090 · test12 .NET secure :8091. Không có HAR ⇒ không chạy CLI để so.
+- Vuln (finding/strong/OOB): Java 34/7/5 · PHP 36/6/6 · Python 24/6/6 · Ruby 21/5/5 · Node 31/7/6 · .NET 31/6/0. Secure: 34/0/0 · 17/0/0 · 11/0/0 · 10/0/0 · 15/0/0 · 14/0/0.
+- **So từng finding với 8-12-1** (`csrfA/cmp.py`, key method+path+location+name → evidence, severity, type, OOB, danh sách chain strong): **12/12 lab Y HỆT, 0 dòng khác**. Cũng trùng: số attempt (480/480/659/340/246/220/231/200/313/281/452/280), skipped 0, phân bố severity, `vectors_scanned`.
+- Finding thêm ở bản secure = cookie mồi `ref_tag` (`O:3:"Tag":1:{s:4:"name";s:7:"organic";}`, PHP, weak) rò qua mọi cổng localhost — đã biết (note ~794, ~1484, ~1622).
+- `sent_value` có ở 100% attempt (3.982/3.982) ⇒ server chạy code mới.
+- ⇒ Các fix hôm nay (base64 xuống dòng, normalize binary, che token CSRF, `sent_value`, thông báo/âm thanh) KHÔNG đổi kết quả nào trên 12 lab Web_vul_env (khớp CLI regression csrfA trước đó).
+- **❓ CHƯA GIẢI THÍCH: `duration_seconds` giảm ~½ ở CẢ 12 lab** (Java 404→210, PHP 569→288, .NET 317→165, …) dù khối lượng việc y hệt (cùng số attempt).
+  - Không do code hôm nay (không thay đổi nào chạm sinh payload/phpggc/OOB wait).
+  - phpggc đo lại bây giờ từ /mnt/d: ~1.2 s/lần (lần đầu 2.0 s) = đúng mức note ~1121 (1.2–1.8 s) ⇒ tốc độ 9P không khác.
+  - Cache phpggc cấp class (note ~1126) sống suốt đời server: ấm/nguội chỉ chênh ~15 lần gọi/lab (~18 s), không đủ giải thích ~190 s.
+  - Còn lại: tải máy/WSL/mạng tới VPS lúc 12/08 (tiền lệ note ~767 "tối chậm hơn do tải máy/WSL"). Report không lưu thời gian từng request ⇒ không xác định được. ⇒ Khi viết báo cáo: KHÔNG dùng `duration_seconds` giữa các đợt làm thước đo hiệu năng (cùng tinh thần note ~360 về số vector thô).
+- **Kiểm sâu (user: "bạn chắc chưa")**, script scratchpad `deep1210.py`:
+  - Sức khoẻ attempt 12 lab: 3.982 attempt, skipped 0, lỗi 0, `sent_value` thiếu 0; OOB `status=ran` cả 12 lab (collector VPS).
+  - Tập strong khớp sink theo code (note ~348): Java 7/7, PHP 6/6, Python 6/6, Ruby 5/5, Node 7/7, .NET 6/7 (thiếu `import-async` = sink mù + .NET Linux không OOB, đã biết). Secure: 0 strong, 0 OOB; weak = `ref_tag` + Java secure session/cart (note ~1516) + Node secure `__proto__` import-config (note ~347).
+  - So từng finding với MỌI đợt tháng 12 (01/12, 2-12, 5-12, 5-12_1, 5-12_2, 8-12-1): tập strong và tập OOB giống hệt 12/10, trừ các lệch đã có giải thích: Java +CC4 strong (thêm 12-07, note ~476); `*.html` thiếu ở 01/12, 5-12_1 (cache, note ~902, ~766); PHP `preview.php?url=` khác query do URL gõ tay; PHP 01/12 37 = trùng 2 finding restore-prefs; Ruby 5-12 sáng = Bug R (note ~366).
+  - Lệch mới tìm ra: Node 2-12 `import-config` weak vì BASELINE đã bị ô nhiễm sẵn (`pollutionProof {isAdmin:true,polluted:true}` ở cả baseline lẫn mutated) ⇒ prototype bị bẩn từ lần quét trước trong cùng process Node; 12/10 baseline sạch (`null`) ⇒ strong. Do trạng thái lab, không do tool. Lưu ý vận hành: restart container Node vuln trước khi quét để kết quả ổn định.
+  - Quan sát (đã biết, note ~846, ~1607): từ khi dùng collector VPS, 2 attempt Monolog `system`/`passthru` + curl in `{"ok": true}` vào body nhưng attempt chỉ được `weak` (+13 byte). Finding vẫn strong + Critical nhờ các attempt khác + OOB ⇒ không đổi kết quả. CHƯA root-cause vì sao attempt đó weak; không sửa.
+  - User xác nhận: đợt 12/10 **KHÔNG bật VPN**, mạng rất tốt. Lab secure cũng giảm ½ (Java secure 437→199) mà lab secure không chạy payload ⇒ loại trừ độ trễ callback OOB; yếu tố chung phải là chi phí MỖI request. Hướng nghi (CHƯA chứng minh): VPN 12/08 làm chậm cả traffic localhost — replay gửi bằng `urllib.request.urlopen` mặc định (replay_request.py:282, tôn trọng proxy hệ thống) khác với poll OOB đã bỏ proxy (`_LOCAL_OPENER`, oob_confirm.py:27, fix 2026-11-05). Kiểm lúc này (không VPN): Windows `ProxyEnable=0`, không có `.wslconfig`, WSL không có biến `*proxy`. Chưa biết 12/08 có bật VPN không; muốn chắc thì chạy 1 lab bật/tắt VPN rồi so.
+
+## 2026-12-10 tối — Đọc `results/1--12-1/xvwa2` (extension, sau khi user khởi động lại server + Reload). KHÔNG SỬA CODE.
+- 9 finding (154 vector): `r` PHP High dynamic-weak (16 attempt), Referer `/fi/` PHP dynamic-weak (= FP theo quyết định "CHỐT 2026-12-09 Referer"), 7 card `rememberMe` = cookie Shiro cũ (block 1--12-1 ở dưới).
+- **`sent_value` có ở 32/32 attempt** ⇒ server extension đã chạy code mới.
+- **Đối chiếu log Apache XVWA** (14:05–14:06 UTC, 111 dòng): `r` ⇒ 16/16 `quote(sent_value)` khớp nguyên văn URL; Referer ⇒ 16/16 `sent_value` khớp nguyên văn header Referer đã ghi. (Lần so đầu ra 0/16 do script của tôi unquote cả log trước khi so — lỗi của script, không phải tool.)
+- Quan sát (không sửa, Referer đã chốt là FP): ứng viên Referer là CẢ URL trang trước, nên tool thay TOÀN BỘ Referer bằng gadget (`Referer: O:32:%22Monolog…`, giữ kiểu %-encode của giá trị gốc), không giữ tiền tố `http://…?r=`.
+- **CLI vs extension** (WSL, `xvwa2.har`): giống từng finding (9/0/0).
+
+## 2026-12-10 tối — ✅ SỬA nhãn "Payload sent" → hiện đúng giá trị đặt vào slot (`sent_value`) (user: "ok sửa đi")
+- **Vấn đề** (block dưới, card XVWA `r`): card in `a.payload` = dạng lưu trữ của mutation (phpggc base64 `TzozMjoi…`) dưới nhãn "Payload sent", trong khi `r` thật sự nhận `O:32:"Monolog\…"`. Report không lưu giá trị đã đặt vào slot.
+- **Sửa**:
+  - [replay_request.py](Replay/replay_request.py) `replay()`: trả thêm `sent_value = raw_payload` (giá trị sau `rebuild` theo chuỗi bước của slot, chính là thứ `_send` đặt vào cookie/header/param/body); ca timeout-sau-khi-gửi (Bug R) cũng có `sent_value`; baseline lỗi / chưa gửi thì không có.
+  - [schemas.py](Utility/schemas.py): `ReplaySuccess.sent_value`, `ReplaySkipped.sent_value` (NotRequired).
+  - [serve.py](Server/serve.py): mỗi attempt thêm `sent_value` (CLI `run` dùng chung). `payload` GIỮ NGUYÊN vì `_escalate_severity` dùng nó (serve.py:134).
+  - [results.js](Extension/results.js) + [popup.js](Extension/popup.js) (đồng bộ, cùng helper `sentLabelValue`): "Sent in `<name>` (`<location>`):" + `sent_value`; byte điều khiển hiện `\xNN` (vd `\x00*\x00socket` của property protected PHP). Report cũ không có `sent_value` ⇒ vẫn "Payload sent:" + `payload`; attempt bị skip chưa gửi ⇒ "Payload (generated, not sent):".
+  - Lưu ý: url_param/form còn được %-encode 1 lần trên dây (note "giải mã khi đọc, mã hoá đúng 1 lần khi gửi", bug P1 2026-11-25) — `sent_value` là giá trị app đọc được sau khi server giải mã.
+- **Test** [test_replay_request.py](TestCase/test_replay_request.py) `TestSentValueIsWhatTheSlotCarries` +3: url_param ⇒ `sent_value` = gadget thô (≠ base64) và đúng chuỗi xuất hiện trong URL đã gửi (urlopen giả); cookie base64 ⇒ `sent_value` = base64 trong header Cookie; timeout sau gửi có `sent_value`, baseline lỗi thì không. Helper JS: 2 file cho kết quả giống hệt ở 5 ca (mới, timeout, skip chưa gửi, report cũ, không payload).
+- **Verify**: Windows 335 OK (skip 1); WSL 335 OK (skip 2); eval y hệt (TP=34 FP=9 FN=0, F1=0.883); pair `pairs_SENT_after.json` == `pairs_NOTIFY_after.json` IDENTICAL. **Live XVWA** (WSL, `xvwa1.har`): finding giống hệt lần trước; **16/16** attempt có `quote(sent_value)` khớp nguyên văn URL trong log Apache của container.
+- User cần: khởi động lại server Python + Reload extension.
+
+## 2026-12-10 tối — ✅ Extension tự phát tiếng khi scan xong (hướng 2) + 📊 phân tích card XVWA `r` (user: "làm hướng 2 đi, và phân tích hình … tool ko có sửa param à?")
+- **Vì sao thông báo trước không kêu** (user: "có kêu quái gì đâu, hiện thêm mỗi số và thay icon"): registry `HKCU\…\PushNotifications\ToastEnabled = 0` ⇒ Windows tắt toàn bộ thông báo; không có mục cài đặt nào cho Chrome. Badge hiện ⇒ code tới `chrome.notifications.create` đã chạy, chỉ Windows không hiện. Thiết kế cũ dựa hoàn toàn vào toast của OS để có tiếng ⇒ sai trên máy tắt thông báo.
+- **Sửa (hướng 2, user chọn)**: [offscreen.html](Extension/offscreen.html) + [offscreen.js](Extension/offscreen.js) phát `sounds/done.wav` ("ting ting" E6→A6, 0.69 s) / `sounds/error.wav` (G4→D4, trầm) — WAV tự sinh bằng Python. [background.js](Extension/background.js) `playSound(kind)`: `runtime.getContexts` kiểm offscreen đã mở chưa → `offscreen.createDocument({reasons:["AUDIO_PLAYBACK"]})` → `runtime.sendMessage({target:"offscreen",cmd:"play"})`, thử lại 1 lần nếu document chưa load; offscreen trả `sendResponse` ngay để không kêu đôi. Gọi cạnh badge ở nhánh done/error của `storage.onChanged`. Manifest + quyền `offscreen`. Thông báo Windows vẫn giữ (hiện khi user bật lại toast). Theo tài liệu Chrome: service worker không có DOM nên phải dùng offscreen; AUDIO_PLAYBACK tự đóng sau 30 s im lặng.
+- **Kiểm**: `node --check` 3 file + manifest JSON hợp lệ. Harness `bg_notify_test.js` thêm offscreen giả, 7 ca: A/B/D/F/G ⇒ đúng 1 tiếng "done"; C ⇒ 1 tiếng "error"; E (không scan) ⇒ không kêu; F (offscreen đã mở) ⇒ không tạo lại; G (gửi lần đầu lỗi) ⇒ thử lại, vẫn 1 tiếng. ~~CHƯA nghe thử trên Chrome thật.~~ ⇒ **✅ ĐÃ XÁC NHẬN trên Chrome thật (user, 2026-12-10 tối, lần scan `xvwa2` sau khi Reload): "có kêu rồi"** — tiếng phát dù Windows đang tắt toast (`ToastEnabled = 0`).
+- **Card XVWA `r` — tool CÓ thay param** (bằng chứng log Apache trong container `external_labs-xvwa-1`, 13:11:44 UTC): `GET …/php_object_injection/?r=O%3A32%3A%22Monolog%5CHandler%5CSyslogUdpHandler%22…` = gadget PHP thô, URL-encode, đúng chỗ `r`. Chuỗi base64 `TzozMjoi…` user thấy là trường `payload` của mutation (dạng lưu trữ phpggc `-b`); replay giải base64 rồi `rebuild` theo chuỗi bước của slot ([replay_request.py:135-162](Replay/replay_request.py#L135-L162)). Card in `a.payload` ([results.js:198](Extension/results.js#L198) "Payload sent:") ⇒ **nhãn gây hiểu lầm** (hiển thị, không ảnh hưởng phát hiện) — CHƯA sửa, chờ user.
+- **Vì sao chỉ weak (đúng)**: source XVWA `vulnerabilities/php_object_injection/home.php`: `class PHPObjectInjection { public $inject; function __wakeup(){ if(isset($this->inject)) eval($this->inject); } }` (:24-32), `$var1=unserialize($_REQUEST['r'])` (:38), in `$var1[0]." - ".$var1[1]` (:42). Container KHÔNG có Monolog/Laravel/Symfony ⇒ gadget phpggc thành `__PHP_Incomplete_Class`, không chạy. -45 byte = mất dòng `<br/>XVWA - Xtreme Vulnerable Web Application` (5+4+3+33 = 45) vì kết quả không còn là mảng; control rác cũng 9096 byte như vậy. Trang tĩnh có chữ `unserialize()` (:5) ⇒ từ khoá lỗi có ở CẢ baseline và mutated ⇒ `error_hits` khác rỗng ⇒ nhánh content-diff bị bỏ (`replay_request.py:458` `not error_hits`). Khai thác thật cần class riêng của app (`PHPObjectInjection`/`inject`) — tool đi nhánh "Unknown Gadget" chỉ thử chain phpggc mặc định ⇒ giới hạn (hướng phát triển, không làm vì freeze).
+
+## 2026-12-10 tối — Đọc `results/1--12-1` (extension, 4 lab ngoài: rail.json, webgoat1, xvwa1, shiro1 + 3 HAR). KHÔNG SỬA CODE.
+- **RailsGoat** (`rail.json`, không có HAR): `user` = Ruby, High, **dynamic-strong**: 2 chain GHSL strong, attempt "Marshal.dump helper" = **weak** ⇒ fix CSRF (block phương án A) đã chạy trên server extension. OOB 0 (Ruby 3.4.1 chặn, như cũ).
+- **WebGoat** (`webgoat1`): `token` = Java, High, dynamic-strong, **OOB confirmed** (URLDNS) — giống lần trước.
+- **XVWA** (`xvwa1`): `r` = PHP, High, dynamic-weak (16 weak); Referer (`/cmdi/`) PHP dynamic-weak = FP theo quyết định note "CHỐT 2026-12-09 Referer ⇒ FP".
+- **Shiro** (`shiro1`): 1 finding `rememberMe` Unknown/Low static-only (AES, giới hạn đã ghi).
+- **36 card `rememberMe` (3 rail + 24 webgoat + 8 xvwa + 1 shiro) = CÙNG MỘT cookie** (536 ký tự base64 ≈ 400 byte, sha1 giống hệt `a8c50cd242`, chứa `tzo3`) ⇒ cookie Shiro cũ trong trình duyệt bị gửi sang mọi lab trên 127.0.0.1 (cookie không tách theo cổng) + lọt filter nhờ regex `Tzo` (quyết định KHÔNG sửa, note "Tzo"). Không phải lỗi mới. Tránh: quay mỗi lab bằng cửa sổ ẩn danh riêng, hoặc xoá cookie 127.0.0.1.
+- **CLI vs extension** (WSL, chạy lại 3 HAR): xvwa1, shiro1 giống từng finding; webgoat1 CLI 27 vs extension 25 — 2 finding thừa của CLI là `rememberMe` trên 2 file font `.woff` ⇒ extension bỏ qua do `IGNORE_EXT` (`background.js:106`), CLI không lọc (nguyên nhân đã kiểm chứng ở note block "CLI vs extension" 10/12). Không có khác biệt nào khác (evidence, severity, type, OOB, chain strong).
+
+## 2026-12-10 — ✅ THÊM thông báo khi scan xong (extension + CLI) + sửa luôn lỗi 2 đồng hồ — PHÁ LỆ FREEZE theo yêu cầu user
+- User: "giờ làm phần thông báo … vừa chạy tool vừa xem youtube … extension im lìm, phải tự click vào xem" (sau khi được hỏi chọn làm ngay / để gần nộp ⇒ chọn làm ngay). Đây là tính năng UX mới ⇒ ngoại lệ freeze do user chốt (tiền lệ note ~1416: UX để gần nộp "trừ khi user chốt làm sớm hơn").
+- **Gốc vì sao im lìm**: chỉ popup poll `/result` ([popup.js:181-188](Extension/popup.js#L181-L188)); background chỉ gửi HAR rồi lưu `job_id` ([background.js:181-201](Extension/background.js#L181-L201)) ⇒ đóng popup thì không ai biết job xong.
+- **Extension** ([background.js](Extension/background.js), khối "finish watcher + notification"):
+  - Sau khi có `job_id`, `startWatch()`: service worker tự poll `/result` mỗi 2 s. Mỗi vòng gọi `chrome.storage` (extension API) ⇒ đặt lại idle timer 30 s ⇒ worker sống suốt scan. Alarm `eq-watch-job` 30 s (mức tối thiểu của Chrome ≥120) để khởi động lại vòng poll nếu worker vẫn bị tắt; top-level `watchJob()` để resume khi worker khởi động lại. Quy tắc theo tài liệu Chrome (lifecycle service worker; alarms 30 s từ Chrome 120).
+  - Ai thấy "done" trước (worker hoặc popup đang mở) cũng ghi cùng key `scan` ⇒ `results.html` đọc được ngay.
+  - Thông báo phát từ `chrome.storage.onChanged` khi `scan` chuyển `scanning → done/error` ⇒ đúng 1 lần mỗi scan dù ai ghi. Done: thông báo Windows (kèm tiếng hệ thống) "N finding(s) · M dynamic-strong · OOB confirmed K", badge xanh số finding; bấm thông báo ⇒ mở `results.html`. Error: thông báo "scan failed" + badge đỏ `!`. Badge xoá khi bắt đầu scan mới.
+  - [manifest.json](Extension/manifest.json): thêm quyền `notifications`, `alarms`; `icons` 128 (`icons/icon128.png`, tự sinh bằng Python — kính lúp trắng nền xanh; thông báo kiểu `basic` bắt buộc có ảnh).
+- **Lỗi 2 đồng hồ (note block dưới) — ĐÃ SỬA cùng lúc**: lưu `scanFinishedAt` khi thấy xong (worker hoặc popup); `showFinalElapsed` dùng mốc này thay `Date.now()`; `onComplete` xoá mốc cũ. Mở lại popup muộn không còn cộng dồn.
+- **CLI** ([main.py](main.py) `_ring_done_bell()`, gọi sau "Report saved"): chỉ khi stdout là terminal thật (`isatty`) — chạy qua pipe/script/batch thì im. Windows: `winsound.MessageBeep(MB_ICONASTERISK)`; WSL/macOS/Linux: ký tự chuông `\a` (kêu hay không tuỳ cài đặt bell của terminal). Chỉ kêu khi chạy xong thành công.
+- **Kiểm**:
+  - `node --check` background.js, popup.js OK.
+  - Harness Node chạy đúng background.js với chrome giả (scratchpad `bg_notify_test.js`), 5 ca: (A) worker thấy done ⇒ 1 thông báo đúng nội dung, badge "3", `scanFinishedAt` có, alarm dọn; (B) popup ghi done trước ⇒ vòng poll dừng, vẫn đúng 1 thông báo; (C) error ⇒ 1 thông báo "failed", badge `!`; (D) worker khởi động lại giữa scan ⇒ tự resume, 1 thông báo; (E) không có scan ⇒ không poll, không thông báo. Mọi ca ghi trạng thái cuối 2 lần vẫn chỉ 1 thông báo.
+  - Harness popup (`popup_timer_test.js`): done ⇒ `Completed in 5.0s`; error ⇒ `Failed in 5.0s`; mở lại sau 60 s với scan 5 s ⇒ `Completed in 5.0s` (trước: ~60 s).
+  - CLI: kiểm `_ring_done_bell` theo 4 tổ hợp tty × OS ⇒ đúng (không tty: im; Windows tty: winsound; Linux tty: `\a`).
+  - Python: Windows 332 OK (skip 1); WSL 332 OK (skip 2); eval y hệt (TP=34 FP=9 FN=0, F1=0.883); pair `pairs_NOTIFY_after.json` == `pairs_CSRF_after.json` IDENTICAL.
+  - **CHƯA kiểm trên Chrome thật** — user cần Reload extension rồi chạy 1 scan với popup đóng.
+
+## 2026-12-10 — ✅ FIX đồng hồ "Elapsed" trên popup không dừng khi report hiện (user: "ok sửa lỗi 1 đi")
+- Thiết kế gốc (note ~2516): đồng hồ từ lúc bấm Complete → lúc show output, kết thúc hiện `Completed/Failed in X.Xs`.
+- **Lỗi** (tìm khi đọc code, user hỏi "time elapsed tính từ đâu tới đâu"): khi popup MỞ suốt lúc scan, kết quả được lấy ở nhánh [popup.js:185-195](Extension/popup.js#L185-L195) (`job.status === "done"/"error"` sau `fetch /result`). Nhánh này chỉ `stopPoll()`, KHÔNG `stopElapsed()`/`showFinalElapsed()` (2 hàm đó chỉ có ở nhánh đọc trạng thái đã lưu `:175-177`) ⇒ `Elapsed:` tiếp tục chạy sau khi report hiện, không ra `Completed in`.
+- **Sửa**: thêm `stopElapsed(); showFinalElapsed("Completed")` vào nhánh done và `stopElapsed(); showFinalElapsed("Failed")` vào nhánh error. `results.js` không có đồng hồ/poll ⇒ không cần sửa song song.
+- **Kiểm**: `node --check` OK. Harness Node (scratchpad `popup_timer_test.js`, chạy đúng `tick()` của popup.js với DOM/chrome giả, server trả done/error):
+  - code mới: done ⇒ `Completed in 5.0s`, timer dừng; error ⇒ `Failed in 5.0s`, timer dừng.
+  - code cũ (dựng lại): cả 2 ⇒ vẫn `Elapsed: 5.0s`, timer **vẫn chạy** ⇒ xác nhận lỗi.
+  - Không đổi file Python ⇒ không ảnh hưởng pipeline phát hiện.
+- ~~CHƯA sửa~~ **ĐÃ SỬA cùng ngày trong block "THÊM thông báo" ở trên** (lỗi 2, cùng chỗ): nếu ĐÓNG popup giữa chừng thì không ai poll (background không poll) ⇒ lúc mở lại mới thấy xong ⇒ `Completed in` = từ Complete tới lúc MỞ LẠI popup, không phải lúc scan xong. Số chính xác để ghi luận văn: `took XmYYs` (server tự đo, `stats.duration_seconds`). Lỗi 2 chung gốc với yêu cầu thông báo "ting ting" (cần background tự poll) — đang chờ user quyết vì là tính năng mới trong thời gian freeze.
+- User phải bấm **Reload** extension để nạp `popup.js` mới.
+
 ## 2026-12-10 — ✅ FIX (phương án A): che token CSRF/nonce trước khi so nội dung (user: "làm A đi, test toàn bộ và chạy lab luôn, xong rồi làm 1 bảng tổng kết")
 - **Gốc** (block ngay dưới, "ĐÃ TRUY"): RailsGoat attempt "Marshal.dump helper" ra `strong` chỉ vì `authenticity_token` đổi mỗi lần render. Đúng rủi ro note ~2734-2735 đã ghi ("chưa bắt CSRF/nonce … follow-up: mở rộng VOLATILE_PATTERNS") ⇒ fix này là follow-up đó.
 - **Sửa** [Replay/replay_request.py](Replay/replay_request.py#L324-L345):
@@ -55,7 +177,7 @@
   - cookie base64 đã %-encode vẫn `['url','base64']`.
   - **Cả 4 FAIL trên code cũ** (kể cả ca %-encode: sau url+base64 lại bị url-decode lần 2).
 - **Xung đột với case khác — so toàn bộ**: script `norm_snapshot.py` chụp kết quả normalize (ứng viên + chuỗi bước + lossy) cho **463 vector / 60 HAR** (results, Input, pair1-7, 12 HAR Web_vul_env `allCB/`) trước/sau.
-  - ⇒ **chỉ 5 vector đổi**, đúng 5 vector lỗi: RailsGoat `user` + 4 vị trí cookie `session` của l7. Cả 5: `['base64','url']` → `['base64']`, ứng viên = Marshal đúng. **458 vector còn lại giống hệt.**
+  - ⇒ **chỉ 5 vector có kết quả khác, và cả 5 là vector được fix SỬA ĐÚNG (không phải lỗi mới do fix sinh ra)**: RailsGoat `user` + cùng 1 cookie `session` của l7 ở 4 request (`/my-account`, WebSocket `academyLabHeader`, `/my-account/change-email`, `/logout`). Trước fix cả 5 bị url-decode hỏng (`['base64','url']`), sau fix đúng `['base64']`, ứng viên = Marshal nguyên vẹn. **458 vector còn lại giống hệt ⇒ fix không gây hồi quy.**
 - **Suite**: Windows 327 OK (skip 1); WSL 327 OK (skip 2); eval y hệt (TP=34 FP=9 FN=0, F1=0.883, type 7/7); pair `pairs_NORMBIN_after.json` == `pairs_B64W_after.json` IDENTICAL.
 - **Live (WSL, OOB VPS)**:
 

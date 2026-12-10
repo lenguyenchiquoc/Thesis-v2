@@ -16,9 +16,12 @@ Fix: tach rieng "co indicator" (de hien thi, van giu nguyen) voi
 diff mot minh KHONG du manh.
 """
 
+import base64
 import os
 import sys
 import unittest
+import urllib.parse
+import urllib.request
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -536,6 +539,68 @@ class TestTimeoutAfterPayloadSentIsMarked(unittest.TestCase):
                 res = self._replay([self.OK, err])
                 self.assertTrue(res.get("skipped"))
                 self.assertFalse(res.get("payload_sent", False))
+
+
+class TestSentValueIsWhatTheSlotCarries(unittest.TestCase):
+    """2026-12-10: the report showed the mutation's storage form ("Payload sent: TzozMjoi…" =
+    phpggc base64) although XVWA's `r` received the raw gadget `O:32:"Monolog\\…"` (Apache log).
+    replay() now returns sent_value = the exact value put in the slot; it must match what really
+    goes on the wire (after the one %-encoding of url_param / the cookie header)."""
+
+    GADGET = 'O:32:"Monolog\\Handler\\SyslogUdpHandler":1:{s:9:"\x00*\x00socket";i:1;}'
+    B64 = base64.b64encode(GADGET.encode("latin-1")).decode()
+
+    def _run(self, location, name, slot_value, url):
+        from unittest import mock
+        from Analyze.normalize import DataNormalizer
+        n = DataNormalizer(slot_value)
+        candidate = n.normalize()[0]
+        mutation = {"url": url, "method": "GET", "location": location, "name": name,
+                    "type": "php_object", "encoding": "base64", "payload": self.B64,
+                    "slot_value": slot_value, "transform_chain": n.get_transform_chain(candidate)}
+        wire = []
+
+        class _Resp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"page"
+
+        def _urlopen(req, timeout=None):
+            wire.append({"url": req.full_url, "cookie": dict(req.header_items()).get("Cookie", "")})
+            return _Resp()
+
+        with mock.patch.object(urllib.request, "urlopen", _urlopen):
+            res = ReplayRequest().replay(mutation)
+        return res, wire
+
+    def test_url_param_sent_value_is_raw_gadget_and_matches_the_wire(self):
+        res, wire = self._run("url_param", "r", 'a:2:{i:0;s:4:"XVWA";}',
+                              'http://h/x/?r=a:2:{i:0;s:4:%22XVWA%22;}')
+        self.assertEqual(res["sent_value"], self.GADGET)           # not the base64 storage form
+        self.assertNotEqual(res["sent_value"], self.B64)
+        mutated_url = wire[1]["url"]                                # [0] baseline, [1] mutated, [2] control
+        self.assertIn("r=" + urllib.parse.quote(self.GADGET, safe="", encoding="latin-1"), mutated_url)
+
+    def test_base64_cookie_sent_value_is_the_base64_the_cookie_carries(self):
+        slot = base64.b64encode(b'O:4:"User":1:{s:4:"name";s:6:"wiener";}').decode()
+        res, wire = self._run("cookie", "session", slot, "http://h/x")
+        self.assertEqual(base64.b64decode(res["sent_value"]).decode("latin-1"), self.GADGET)
+        self.assertIn("session=" + res["sent_value"], wire[1]["cookie"])
+
+    def test_timeout_after_send_keeps_sent_value_but_baseline_failure_has_none(self):
+        from unittest import mock
+        r = ReplayRequest()
+        ok = {"status": 200, "elapsed_sec": 0.01, "length": 2, "body_sample": "ok", "body_compare": "ok"}
+        payload = {"url": "http://h/x", "location": "cookie", "name": "s", "method": "GET",
+                   "type": "php_object", "payload_raw": self.GADGET}
+        with mock.patch.object(r, "_send", side_effect=[ok, TimeoutError("timed out")]):
+            sent = r.replay(dict(payload))
+        self.assertTrue(sent.get("payload_sent"))
+        self.assertEqual(sent.get("sent_value"), self.GADGET)
+        with mock.patch.object(r, "_send", side_effect=[TimeoutError("timed out")]):
+            not_sent = r.replay(dict(payload))
+        self.assertNotIn("sent_value", not_sent)
 
 
 if __name__ == "__main__":

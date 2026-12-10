@@ -101,6 +101,21 @@ function oobCanaryTitle(f, a) {
 // (Monolog/RCE1 with `whoami` vs with `curl <oob>` looked identical). PHP phpggc also records
 // the sink function: system("whoami"). URL-only canaries (URLDNS, pickle/node fetch) show
 // "fetch <url>". Mutations without a command (modify_string, fastjson/Jackson JNDI) show nothing.
+// Label + value for "what was sent" (2026-12-10; same helper in popup.js — keep in sync). Shows
+// sent_value = the exact value placed in the slot, e.g. `O:32:"Monolog\…"` in url_param r, not
+// the mutation's storage form (phpggc base64 "TzozMjoi…", which the old "Payload sent" showed).
+// Control bytes (\0 in PHP protected props, Java/.NET binary) are shown as \xNN. Reports made
+// before sent_value existed fall back to the old field and label.
+function sentLabelValue(f, a) {
+  const show = (s) => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,
+    (c) => "\\x" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+  const slot = `${f.name} (${f.location})`;
+  if (a.sent_value != null) return [`Sent in ${slot}:`, show(a.sent_value)];
+  if (!a.payload) return null;
+  if (a.skipped && !a.payload_sent) return ["Payload (generated, not sent):", show(a.payload)];
+  return ["Payload sent:", show(a.payload)];
+}
+
 function attemptCmdLabel(a) {
   const cmd = a.command == null ? "" : String(a.command);
   if (!cmd) return "";
@@ -195,7 +210,8 @@ function render(data) {
              (a.oob_canary ? oobCanaryPill(f, a) : "") +
              (a.signal === "skipped" || a.skipped ? ` <span class="badge safe">skipped</span>` : "") + codes +
              `</summary>`;
-        if (a.payload) h += `<div class="kv">Payload sent:</div><pre>${esc(a.payload)}</pre>`;
+        const sent = sentLabelValue(f, a);
+        if (sent) h += `<div class="kv">${esc(sent[0])}</div><pre>${esc(sent[1])}</pre>`;
         if (a.reason) h += `<div class="kv">Skipped: ${esc(a.reason)}</div>`;
         if (a.baseline) {
           h += `<div class="kv">Baseline → Mutated: ${statusCode(a.baseline.status)} (${a.baseline.length}b) → ${statusCode(a.mutated.status)} (${a.mutated.length}b)${deltaSpan(a.baseline.length, a.mutated.length)}</div>`;

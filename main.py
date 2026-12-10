@@ -182,6 +182,23 @@ def main():
     handle_arg(args)
 
 
+def _ring_done_bell():
+    """Audible "scan finished" cue (2026-12-10, user: long scans finish silently while they do
+    something else). Interactive runs only: when stdout is piped/redirected (batch scripts, CI)
+    it stays silent. Windows: system "asterisk" sound; elsewhere (WSL, macOS, Linux): the
+    terminal bell character, which the terminal turns into a sound if its bell is enabled."""
+    if not sys.stdout.isatty():
+        return
+    if platform.system() == "Windows":
+        try:
+            import winsound
+            winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            return
+        except Exception:
+            pass
+    print("\a", end="", flush=True)
+
+
 def handle_arg(args):
 
     if args.update:
@@ -250,6 +267,7 @@ def handle_arg(args):
                   f"duration {d // 60}m{d % 60:02d}s ({stats['duration_seconds']}s)")
         print(f"[+] All findings are Suspected — tool never auto-confirms; verify each manually.")
         print(f"[+] Report saved to {out_path}")
+        _ring_done_bell()
 
     elif args.command == "serve":
         from Server.serve import serve

@@ -1,0 +1,6 @@
+<!doctype html>
+<!-- Hidden page that only plays the "scan finished" sound (2026-12-10). A MV3 service worker has
+     no DOM, so it cannot play audio itself; background.js opens this offscreen document
+     (reason AUDIO_PLAYBACK) and asks it to play. Chrome closes it after 30 s of silence. -->
+<meta charset="utf-8">
+<script src="offscreen.js"></script>

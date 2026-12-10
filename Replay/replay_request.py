@@ -74,6 +74,7 @@ class ReplayRequest:
                 payload, f"Request failed: {e} (no response within {self.timeout}s — the payload "
                          f"was sent, so an OOB callback can still confirm it)")
             skipped["payload_sent"] = True
+            skipped["sent_value"] = raw_payload
             return skipped
         except (urllib.error.URLError, OSError, ValueError) as e:
             return self._skip_result(payload, f"Request failed: {e}")
@@ -99,6 +100,7 @@ class ReplayRequest:
             "control": {"status": control["status"], "length": control["length"]} if control else None,
             "indicators": indicators,
             "signal": "strong" if strong_signal else "weak",
+            "sent_value": raw_payload,
         }
 
     def replay_all(self, payloads: list[Mutation]) -> list[ReplayResult]:

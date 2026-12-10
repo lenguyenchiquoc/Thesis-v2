@@ -103,6 +103,18 @@ function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 }
 
+// Same helper as results.js sentLabelValue (keep the two in sync): label + exact value placed in
+// the slot (sent_value), control bytes as \xNN; old reports fall back to "payload".
+function sentLabelValue(f, a) {
+  const show = (s) => String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g,
+    (c) => "\\x" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+  const slot = `${f.name} (${f.location})`;
+  if (a.sent_value != null) return [`Sent in ${slot}:`, show(a.sent_value)];
+  if (!a.payload) return null;
+  if (a.skipped && !a.payload_sent) return ["Payload (generated, not sent):", show(a.payload)];
+  return ["Payload sent:", show(a.payload)];
+}
+
 // Same label as results.js attemptCmdLabel (keep the two in sync): what the sink runs.
 function attemptCmdLabel(a) {
   const cmd = a.command == null ? "" : String(a.command);
@@ -142,7 +154,9 @@ function detailHtml(f) {
          (a.signal === "strong" ? ` <span class="badge vuln">strong</span>` : "") +
          (a.oob_canary ? ` <span class="badge oob-canary">OOB canary · ${esc(a.oob_kind)}</span>` : "") +
          (a.skipped ? ` <span class="badge safe">skipped</span>` : "") + `</div>`;
-    if (a.payload) h += `<div class="copy" style="margin-top:3px; white-space:pre-wrap; word-break:break-all;">${esc(String(a.payload).slice(0, 300))}</div>`;
+    const sent = sentLabelValue(f, a);
+    if (sent) h += `<div class="muted" style="margin-top:3px;">${esc(sent[0])}</div>` +
+                   `<div class="copy" style="white-space:pre-wrap; word-break:break-all;">${esc(sent[1].slice(0, 300))}</div>`;
     if (a.reason) h += `<div class="muted">skip: ${esc(a.reason)}</div>`;
     if (a.baseline) h += `<div class="muted" style="margin-top:3px;">baseline ${a.baseline.status} (${a.baseline.length}b) → mutated ${a.mutated.status} (${a.mutated.length}b)</div>`;
     if (a.mutated && a.mutated.body_sample)
@@ -182,13 +196,18 @@ async function tick() {
       const r = await fetch(`${scan.server}/result?job=${scan.job}`);
       if (!r.ok) throw new Error("HTTP " + r.status);
       const job = await r.json();
+      // Stop the clock here too (2026-12-10): this is the path taken when the popup stays open
+      // for the whole scan; before, only the stored-status branches above stopped it, so
+      // "Elapsed" kept counting after the report appeared and "Completed in" never showed.
       if (job.status === "done") {
-        stopPoll();
-        await chrome.storage.local.set({ scan: { status: "done", data: job.result } });
+        stopPoll(); stopElapsed();
+        await chrome.storage.local.set({ scan: { status: "done", data: job.result }, scanFinishedAt: Date.now() });
+        showFinalElapsed("Completed");
         renderResults(job.result);
       } else if (job.status === "error") {
-        stopPoll(); say("Scan failed: " + job.error);
-        await chrome.storage.local.set({ scan: { status: "error", error: job.error } });
+        stopPoll(); stopElapsed(); say("Scan failed: " + job.error);
+        await chrome.storage.local.set({ scan: { status: "error", error: job.error }, scanFinishedAt: Date.now() });
+        showFinalElapsed("Failed");
       }
       // else still running — keep polling
     } catch (e) {
@@ -212,10 +231,13 @@ function startElapsed(startedAt) {
 function stopElapsed() { if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; } }
 async function showFinalElapsed(label) {
   try {
-    const { scanStartedAt } = await chrome.storage.local.get("scanStartedAt");
+    // End = the moment the result was first seen (by this popup or by the background watcher),
+    // NOT now: reopening the popup minutes later must not inflate "Completed in" (bug 2, 2026-12-10).
+    const { scanStartedAt, scanFinishedAt } = await chrome.storage.local.get(["scanStartedAt", "scanFinishedAt"]);
     if (scanStartedAt) {
+      const end = scanFinishedAt && scanFinishedAt >= scanStartedAt ? scanFinishedAt : Date.now();
       $("timing").style.display = "block";
-      $("timing").textContent = (label || "Completed") + " in " + fmtSecs(Date.now() - scanStartedAt);
+      $("timing").textContent = (label || "Completed") + " in " + fmtSecs(end - scanStartedAt);
     }
   } catch (_) {}
 }
@@ -225,6 +247,7 @@ async function onComplete() {
   setCapturing(false);
   const startedAt = Date.now();
   await chrome.storage.local.set({ scanStartedAt: startedAt });
+  await chrome.storage.local.remove("scanFinishedAt");   // previous scan's end mark
   startElapsed(startedAt);
   say("Building HAR…");
   const oob = ($("oobInput").value || "").trim();

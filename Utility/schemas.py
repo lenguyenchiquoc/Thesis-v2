@@ -153,6 +153,7 @@ class ReplaySkipped(TypedDict):
     reason: str
     signal: str
     payload_sent: NotRequired[bool]   # Bug R: mutated request timed out AFTER it was sent
+    sent_value: NotRequired[str]      # set together with payload_sent: what went into the slot
 
 
 class ReplaySuccess(TypedDict):
@@ -166,6 +167,10 @@ class ReplaySuccess(TypedDict):
     control: dict | None
     indicators: list[str]
     signal: str
+    # The exact value placed in the slot (cookie/header/param/body) after rebuilding the original
+    # encoding — what the app reads, e.g. `O:32:"Monolog\…"` in `r`, not the mutation's base64
+    # storage form (2026-12-10). url_param/form values are additionally %-encoded on the wire.
+    sent_value: str
 
 
 ReplayResult = ReplaySkipped | ReplaySuccess

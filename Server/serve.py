@@ -96,6 +96,7 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                         "oob_kind": oob_kind(mutation.get("type")),
                         "skipped": True,
                         **({"payload_sent": True} if result.get("payload_sent") else {}),
+                        **({"sent_value": result["sent_value"]} if result.get("sent_value") is not None else {}),
                         "reason": result.get("reason"),
                         "signal": "skipped",
                     })
@@ -110,6 +111,9 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                     "command": mutation.get("command"),   # what the sink runs/looks up (header label)
                     "function": mutation.get("function"),  # PHP sink function (system/exec/...)
                     "payload": mutation.get("payload_raw") or mutation.get("payload"),
+                    # exact value placed in the slot (what the app reads); "payload" above is the
+                    # mutation's storage form (e.g. phpggc base64) and stays for severity escalation
+                    "sent_value": result.get("sent_value"),
                     # does this payload call out-of-band (and how)? the per-vector token is
                     # shared, so a hit is attributed to this set, not to one attempt
                     "oob_canary": oob_kind(mutation.get("type")) is not None,

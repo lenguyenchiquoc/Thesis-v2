@@ -67,16 +67,16 @@ Mọi định dạng dưới đây đều được fingerprint và ánh xạ san
 | Định dạng | Payload không có token callback | Payload OOB canary (có token) |
 |---|---|---|
 | Java native serialization (`rO0…` / `AC ED`) | chỉ khi dữ liệu có keyword gadget: các chain ysoserial của keyword đó chạy `whoami` | ysoserial URLDNS + các chain ysoserial chạy `nslookup` / `curl` (chain của keyword, hoặc mặc định CommonsCollections6, CommonsCollections1, Spring1, CommonsBeanutils1, CommonsCollections4) |
-| Java JSON (Jackson polymorphic typing, Fastjson AutoType) | — | gadget tra cứu JNDI / LDAP |
-| PHP `serialize()` | sửa tại chỗ: `flip_boolean`, `modify_string`, `modify_integer`, `type_juggle` (`i:0`, gồm cả username + `i:0`); chain phpggc Monolog/RCE1, Laravel/RCE1, Symfony/RCE1 (keyword framework trong dữ liệu đưa chain của framework đó lên trước) | cùng các chain phpggc đó chạy `curl` |
-| Python pickle | payload `__reduce__` | canary `__reduce__` |
-| Python jsonpickle | payload JSON `py/reduce` | canary `py/reduce` |
-| YAML | PyYAML `!!python/object/apply`; js-yaml `!!js/function`; Ruby Psych `!ruby/object:OpenStruct` (marker object injection) | canary PyYAML và js-yaml; SnakeYAML `ScriptEngineManager` tải URL |
-| Node.js | node-serialize IIFE; prototype pollution (`__proto__`) | canary node-serialize IIFE |
-| Ruby Marshal | object trợ giúp sinh bằng `ruby -e` (cần Ruby) | gadget chain dạng detection (chạy trên Ruby 3.2.x–3.3.x) sinh bởi các script [ruby-unsafe-deserialization](https://github.com/GitHubSecurityLab/ruby-unsafe-deserialization) giữ nguyên bản trong `tools/ruby/` (xem `tools/ruby/SOURCE.md`) |
-| Ruby Oj (`mode: :object`) | JSON object-mode `^o` (marker object injection) | — |
-| .NET (ViewState / BinaryFormatter / LosFormatter / Json.NET) | gadget ysonet (TypeConfuseDelegate, ActivitySurrogateSelector, PSObject, ObjectDataProvider, WindowsIdentity, TextFormattingRunProperties); payload Json.NET `$type` dựng tại chỗ | cùng các gadget đó trừ ActivitySurrogateSelector, chạy `nslookup` / `curl` (chỉ Windows, xem dưới) |
-| Wrapper (`phar://`, `expect://`, `gopher://`, `php://`, `data://`, `glob://`, …) | dựng tại chỗ, output phpggc `-p phar`, Gopherus (tuỳ chọn) | canary blind-SSRF |
+| Java JSON (Jackson polymorphic typing, Fastjson AutoType) | — | tra cứu JNDI `ldap://` tới port LDAP của collector: Jackson `JdbcRowSetImpl`, `PropertyPathFactoryBean`, `ArrayList<JdbcRowSetImpl>`; Fastjson `JdbcRowSetImpl`, c3p0 `JndiRefForwardingDataSource`, iBatis `JndiDataSourceFactory` (không có OOB domain thì không sinh gì) |
+| PHP `serialize()` | sửa trực tiếp object ghi được — một trong `flip_boolean` / `modify_string` (username hoặc token → `administrator`/`admin`/`root`/…) / `modify_integer`, chọn theo các field của object, cộng `type_juggle` (`i:0`); chain phpggc Monolog/RCE1, Laravel/RCE1, Symfony/RCE1 với `system`/`exec`/`passthru`/`unlink` (keyword framework trong dữ liệu đưa chain của framework đó lên trước) | cùng các chain phpggc đó chạy `curl` (chỉ `system`/`exec`/`passthru`) |
+| Python pickle | pickle có `__reduce__` gọi `os.system('whoami')` | pickle có `__reduce__` gọi `urllib.request.urlopen(<collector>)` |
+| Python jsonpickle | JSON `py/reduce` gọi `os.system('whoami')` | JSON `py/reduce` gọi `urllib.request.urlopen(<collector>)` |
+| YAML | PyYAML `!!python/object/apply`; js-yaml `!!js/function`; Ruby Psych `!ruby/object:OpenStruct` (marker object injection) | canary PyYAML và js-yaml; chain detection Gem::Requirement → RemoteFetcher (`s3`) cho Ruby Psych (Ruby ≤ 3.3.3); SnakeYAML `ScriptEngineManager` tải URL (không có OOB domain vẫn được gửi, với URL giữ chỗ và không có token) |
+| Node.js | node-serialize IIFE chạy `require('child_process').exec('whoami')`; prototype pollution (JSON ghi được cộng thêm `__proto__: {isAdmin: true, polluted: true}`) | node-serialize IIFE gọi `require('http').get(<collector>)` |
+| Ruby Marshal | bản Marshal của một `Object` thường có field `@cmd`, sinh bằng `ruby -e` (marker object injection, không chạy code nào; cần Ruby) | gadget chain dạng detection (chạy trên Ruby 3.2.x–3.3.x) sinh bởi các script [ruby-unsafe-deserialization](https://github.com/GitHubSecurityLab/ruby-unsafe-deserialization) giữ nguyên bản trong `tools/ruby/` (xem `tools/ruby/SOURCE.md`; cần Ruby) |
+| Ruby Oj (`mode: :object`) | `{"^o":"Object","@cmd":"whoami"}` — Oj dựng lại một `Object` thường có field `@cmd` (marker object injection, không chạy code nào) | chain detection Gem::Requirement → RemoteFetcher (`s3`) dạng JSON Oj (Ruby ≤ 3.3.3): khiến server gọi ra collector một lần, không chạy lệnh nào |
+| .NET (ViewState / BinaryFormatter / LosFormatter / Json.NET) | ViewState / BinaryFormatter / LosFormatter: gadget ysonet TypeConfuseDelegate, ActivitySurrogateSelector, PSObject, ObjectDataProvider, WindowsIdentity, TextFormattingRunProperties. Json.NET (`$type`): một payload ObjectDataProvider dựng tay | các gadget ysonet trên trừ ActivitySurrogateSelector, chạy `curl` / `nslookup`; gadget ysonet `ObjRef` / `WbemClassObjectUnmarshal` chỉ tra DNS (không tạo tiến trình); với Json.NET thêm payload ObjectDataProvider dựng tay chạy `curl` / `nslookup`. ysonet cần Windows (xem dưới) |
+| Wrapper (`phar://`, `expect://`, `gopher://`, `php://`, `data://`, `glob://`, …) | chọn theo wrapper tìm thấy: `expect://whoami`; `php://input` / `data://` chứa `<?php system('whoami'); ?>`; đọc mã nguồn bằng `php://filter`; `glob:///etc/*`; file PHAR do phpggc `-p phar` tạo; `gopher://` từ Gopherus hoặc payload dự phòng Redis `INFO` tới `127.0.0.1:6379` | request `gopher://` tới collector (canary blind-SSRF) |
 
 Mọi nhánh mutation gọi công cụ ngoài (`ysoserial`, `phpggc`, `ysonet`, `Gopherus`) đều báo lỗi/gợi ý rõ ràng khi công cụ chưa cài, thay vì im lặng trả về rỗng.
 
@@ -85,58 +85,41 @@ Mọi nhánh mutation gọi công cụ ngoài (`ysoserial`, `phpggc`, `ysonet`, 
 | Nền tảng | Tình trạng |
 |---|---|
 | **Windows 10/11** | Hỗ trợ đầy đủ. Mọi script tiện ích (`setup.ps1`, `ethicalquoc.ps1`, `start-oob.bat`) chỉ chạy trên Windows. |
-| macOS / Linux | Một phần. Chạy qua Docker (Cách B) hoặc cài tay (Cách C). **Không sinh được payload .NET (ysonet).** Không có script tiện ích, phải gõ lệnh bằng tay. |
+| macOS / Linux | Một phần. Chạy qua Docker (Cách B). **Không sinh được payload .NET (ysonet).** Không có script tiện ích, phải gõ lệnh bằng tay. |
 
 Payload được sinh trên máy chạy công cụ (`serve` hoặc `run`), không phải trong trình duyệt. Phần phát hiện chạy được trên mọi nền tảng; chỉ có phần sinh payload của ngôn ngữ thiếu runtime là bị bỏ qua.
 
 ## Cài đặt
 
-### Cách A — Windows qua WSL2 (khuyên dùng trên Windows: ysoserial, phpggc, Ruby và ysonet đều chạy sau một lệnh cài)
+### Cách A — Windows qua WSL2 (khuyên dùng)
 
 ```powershell
 git clone https://github.com/lenguyenchiquoc/Thesis.git
 cd Thesis
-.\setup.ps1                 # một lần: cài Ubuntu (WSL2) + java/php/ruby/python3 bên trong
-.\ethicalquoc.ps1 serve     # bridge cho Chrome extension (giữ cửa sổ này mở)
-.\ethicalquoc.ps1 run --har capture.har -o results/report.json   # hoặc: quét HAR bằng CLI
+.\setup.ps1                 # chạy một lần
 ```
-`setup.ps1` chạy lại nhiều lần vẫn an toàn — nó cài distro WSL `Ubuntu` nếu chưa có, rồi cài `java`/`php`/`ruby`/`python3` bên trong và bật `phar.readonly=0` cho phpggc. Sau đó `ethicalquoc.ps1 <tham số>` chạy `main.py` bên trong môi trường Ubuntu WSL đó cho mọi lệnh — tham số được chuyển nguyên vẹn, VD `.\ethicalquoc.ps1 run --har TestCase/comprehensive.har -o results/report.json`.
 
-Cách này giúp **cả 4 nhánh mutation chạy được sau một lệnh** (`ysoserial`, `phpggc`, Ruby Marshal, `ysonet`). Mấu chốt: WSL2 có sẵn cơ chế interop với Windows, nên tiến trình Linux bên trong có thể chạy trực tiếp `tools/dotnet/ysonet.exe` (file chạy Windows thật) — khác với Docker container, vốn tách biệt khỏi Windows và phải dùng `mono` (đã thử và không chạy được với các gadget của công cụ, xem [Giới hạn đã biết](#giới-hạn-đã-biết)). Cần Windows 10 (2004+) hoặc 11 đã bật ảo hoá. Nếu máy chưa có WSL, `setup.ps1` in ra lệnh cần chạy bằng quyền Administrator (`wsl --install`); chạy lệnh đó, khởi động lại máy, rồi chạy lại `setup.ps1`.
+Lưu ý:
+- `setup.ps1` cài Ubuntu (WSL2) kèm java, php, ruby, python3, và đặt `phar.readonly=0` cho PHP (cần để tạo payload `phar://`). Chạy lại vẫn an toàn.
+- Máy chưa có WSL? Script sẽ in lệnh `wsl --install`: chạy bằng quyền Administrator, khởi động lại máy, rồi chạy lại `setup.ps1`.
+- Sau đó dùng `.\ethicalquoc.ps1 serve` / `.\ethicalquoc.ps1 run …` — các lệnh này chạy `main.py` bên trong Ubuntu.
+- Payload `.NET` (ysonet) chạy được ở cách này; chúng cần Windows.
 
-### Cách B — Docker (đa nền tảng, nhưng không có mutation `.NET`)
+### Cách B — Docker (macOS / Linux)
 
 ```bash
 git clone https://github.com/lenguyenchiquoc/Thesis.git
 cd Thesis
 docker build -t ethicalquoc .
-
-# Bridge cho Chrome extension. Bên trong container, bridge phải nghe trên 0.0.0.0,
-# nếu không thì port mapping không tới được; bản thân mapping vẫn gắn vào 127.0.0.1
-# nên bridge chỉ truy cập được từ chính máy bạn.
 docker run --rm -p 127.0.0.1:8099:8099 ethicalquoc serve --host 0.0.0.0
-
-# CLI: đặt file HAR trong results/ rồi quét
 docker run --rm -v "$(pwd)/results:/app/results" ethicalquoc run --har results/capture.har -o results/report.json
 ```
-Image có sẵn Python, Java (JRE), PHP CLI và Ruby — mọi nhánh mutation trừ `.NET`/`ysonet` chạy được ngay. Dùng cách này trên macOS/Linux, hoặc trên Windows nếu không muốn cài WSL2.
 
-Image chứa bản sao mã nguồn và `config.json` tại thời điểm build — build lại (`docker build …`) sau khi kéo code mới hoặc sửa `config.json`. Bên trong container, `localhost` / `127.0.0.1` là chính container, nên target chạy trên máy bạn không truy cập được qua các tên đó; target trên Internet (VD lab PortSwigger) vẫn chạy bình thường.
-
-**Mutation `.NET` (`ysonet`) không chạy trong Docker container.** `ysonet.exe` là file chạy .NET Framework của Windows; chạy trên Linux phải dùng `mono`, và thử nghiệm cho thấy cả 3 gadget đã thử (`ObjectDataProvider`, `TypeConfuseDelegate`, `ActivitySurrogateSelector`) đều lỗi dưới `mono` — `ObjectDataProvider` vì phụ thuộc WPF (`PresentationFramework`) mà mono chưa bao giờ hiện thực, còn `TypeConfuseDelegate`/`ActivitySurrogateSelector` lỗi vì lý do khác (mono là bản hiện thực lại độc lập của .NET Framework, không phải bản port 1:1, và các gadget này dựa vào thủ thuật reflection cấp thấp mà mono không tái tạo chính xác).
-
-### Cách C — Cài tay (không dùng script bọc, toàn quyền kiểm soát)
-
-Cần Python 3.10+. Pipeline lõi (`run`, `serve`) chỉ dùng thư viện chuẩn (`json`, `re`, `base64`, `subprocess`, `urllib`) — không cần cài thêm gói Python nào. Runtime khác chỉ cần cho tính năng gọi tới chúng:
-
-| Tính năng | Cần |
-|---|---|
-| Mutation Java (`ysoserial`) | `java` trong PATH |
-| Mutation PHP (`phpggc`) | `php` trong PATH |
-| Mutation Ruby (payload Marshal) | `ruby` trong PATH |
-| Mutation .NET (`ysonet`) | có sẵn trong repo, chạy ngay trên Windows 10/11 — không dùng được trên Linux/macOS (`mono` không chạy được, xem [Giới hạn đã biết](#giới-hạn-đã-biết)) |
-
-Nếu thiếu runtime, nhánh mutation tương ứng trả về `{"error": ..., "hint": ...}` rõ ràng thay vì lỗi im lặng — phần còn lại của pipeline vẫn chạy. Khi cài tay, dùng `python main.py serve` / `python main.py run …` ở mọi chỗ README ghi `.\ethicalquoc.ps1 …`.
+Lưu ý:
+- Không có payload `.NET`.
+- Trong container, `serve` phải có `--host 0.0.0.0`.
+- Build lại image sau khi kéo code mới hoặc sửa `config.json`.
+- Trong container, `localhost` là chính container, không phải máy bạn.
 
 ## Sử dụng
 
@@ -160,7 +143,6 @@ Quy trình một cú bấm: duyệt ứng dụng mục tiêu, bấm **Complete**
    ```powershell
    .\ethicalquoc.ps1 serve          # Windows (Cách A): chạy trong WSL2, nơi đã cài java/php/ruby
    ```
-   - Cài tay (Cách C): `python main.py serve`.
    - Docker (Cách B, macOS/Linux): `docker run --rm -p 127.0.0.1:8099:8099 ethicalquoc serve --host 0.0.0.0`.
    - Tuỳ chọn `--port <n>`; khi đó sửa luôn `SERVER` ở đầu file `Extension/popup.js`.
 
@@ -187,7 +169,7 @@ Finding `dynamic-strong` nghĩa là target có xử lý dữ liệu serialize, k
 Chạy toàn bộ pipeline trên file HAR xuất từ Chrome DevTools (tab Network → *Export HAR*):
 
 ```powershell
-.\ethicalquoc.ps1 run --har capture.har -o results/report.json     # cài tay: python main.py run ...
+.\ethicalquoc.ps1 run --har capture.har -o results/report.json
 ```
 
 | Cờ | Tác dụng |

@@ -104,6 +104,7 @@ Lưu ý:
 - `setup.ps1` cài Ubuntu (WSL2) kèm java, php, ruby, python3, và đặt `phar.readonly=0` cho PHP (cần để tạo payload `phar://`). Chạy lại vẫn an toàn.
 - Máy chưa có WSL? Script sẽ in lệnh `wsl --install`: chạy bằng quyền Administrator, khởi động lại máy, rồi chạy lại `setup.ps1`.
 - Sau đó dùng `.\ethicalquoc.ps1 serve` / `.\ethicalquoc.ps1 run …` — các lệnh này chạy `main.py` bên trong Ubuntu.
+- Đường dẫn file viết bằng dấu `/`, tính từ thư mục dự án (VD `--har results/capture.har`): tham số được chuyển vào Linux, nơi dấu `\` bị mất.
 - Payload `.NET` (ysonet) chạy được ở cách này; chúng cần Windows.
 
 ### Cách B — Docker (macOS / Linux)

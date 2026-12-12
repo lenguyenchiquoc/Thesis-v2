@@ -104,6 +104,7 @@ Notes:
 - `setup.ps1` installs Ubuntu (WSL2) with java, php, ruby and python3, and sets `phar.readonly=0` in PHP (needed for `phar://` payloads). Safe to re-run.
 - No WSL yet? The script prints `wsl --install`: run it as Administrator, restart, run `setup.ps1` again.
 - Afterwards use `.\ethicalquoc.ps1 serve` / `.\ethicalquoc.ps1 run …` — they run `main.py` inside Ubuntu.
+- Write file paths with `/`, relative to the project folder (e.g. `--har results/capture.har`): arguments are passed to Linux, which drops `\`.
 - `.NET` payloads (ysonet) work here; they need Windows.
 
 ### Option B — Docker (macOS / Linux)

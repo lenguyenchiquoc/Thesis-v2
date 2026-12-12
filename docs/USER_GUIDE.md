@@ -43,12 +43,16 @@ This installs Ubuntu (WSL2) and puts java, php, ruby and python3 inside it. If W
 ```
 `ethicalquoc.ps1` runs the tool inside the Ubuntu environment from Step 2, where java, php and ruby are installed. If you chose the manual install instead, run `python main.py serve`.
 
+*macOS/Linux with Docker:* `docker build -t ethicalquoc .` once, then `docker run --rm -p 127.0.0.1:8099:8099 ethicalquoc serve --host 0.0.0.0`. Inside the container the bridge must listen on `0.0.0.0` for the port mapping to reach it; the mapping keeps it reachable from your own machine only. Rebuild the image after editing `config.json`.
+
 The bridge listens on `127.0.0.1:8099`. It only accepts connections from your own machine, because captured traffic contains real session cookies.
 
 ### Step 4 — Load the browser extension (Chrome, one time)
 1. Open `chrome://extensions`.
 2. Turn on **Developer mode** (top-right corner).
 3. Click **Load unpacked** and select the `Extension/` folder of the tool.
+
+After pulling new code, click **Reload** on the extension card.
 
 ### Step 5 — Scan
 1. Open the extension popup and check that it shows **● server connected**. If it says *server offline*, go back to Step 3.
@@ -84,7 +88,7 @@ Every detection step and the replay comparison still run. The report shows OOB a
 Some payloads (for example URLDNS or `nslookup`/`curl` canaries) make the target call back out of band. A callback can only be caught if the target can **reach** a collector that you run. Where the collector must run depends on where the target is.
 
 ### 2A — The target runs on your own machine (for example, the provided lab in Docker)
-1. Leave `config.json` at its defaults:
+1. Set these two values in `config.json` (the repository's copy points at the author's VPS collector, see 2B):
    ```json
    "oob_domain": "oob.test",
    "oob_collector_url": "http://127.0.0.1:9000"

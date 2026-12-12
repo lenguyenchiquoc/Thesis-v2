@@ -1,5 +1,166 @@
 # Ghi chú tiến độ — EthicalQuoc
 
+## 2026-12-12 — 📝 Cập nhật README (user: "ok sửa readme đi"). CHỈ TÀI LIỆU, KHÔNG SỬA CODE (giữ freeze).
+- Dựa trên: Installation A/B/C (note ~4887), Usage quanh `run` (note ~2011), `docs/USER_GUIDE.md` 2 case OOB (note ~1064), packaging đã bỏ 06/12 (không thêm push image).
+- **[README.md]**:
+  - Giới thiệu: tool PHÁT HIỆN, 2 cách dùng (extension + `serve` / CLI `run`), link User Guide; "pre-thesis" → "Bachelor thesis".
+  - Bỏ ví dụ `analyze -i …` (lệnh không còn — `main.py` chỉ có `serve`/`run`, [main.py:161-177](main.py#L161)) ở Option A/B; Option C sửa danh sách lệnh.
+  - "Confirmed vs Suspected" → mục **Evidence levels** (`static-only`/`dynamic-weak`/`dynamic-strong` theo [serve.py:143-144](Server/serve.py#L143) + OOB ✓; strong ≠ chain khai thác được).
+  - Pipeline thêm Stage 9 OOB confirmation.
+  - Usage viết lại: extension (Reload sau khi cập nhật, ô OOB domain, ô *Send payloads*, âm báo + notification, View full report / Download JSON), CLI (`--oob-domain`/`--no-replay`/`--dump-stages`), mục **OOB confirmation** (local `start-oob.bat` / VPS `setup_vps.sh` / tắt bằng `""`; các status `ran`/`not_configured`/`no_canaries`/`collector_unreachable`).
+  - Configuration: mẫu `config.json` thêm `ruby_gadgets`, `oob_collector_url`, `oob_wait_seconds`; mô tả `oob_domain`/`oob_collector_url`/`oob_ldap_port`; ghi rõ `config.json` trong repo trỏ tới collector của tác giả.
+  - Project structure: `main.py` (`run`/`serve`), `start-oob.bat`, `Replay/oob_confirm.py`, `Server/`, `Extension/`, `eval/`, `docs/USER_GUIDE.md`, tên file mặc định `report_<HHMMSS>`.
+  - Known limitations: bỏ câu "OOB semi-manual, không poll" (sai từ khi có collector); thêm OOB cần target gọi ra được (PortSwigger chặn), 1 token/vector, ngưỡng oracle tự đặt + control probe, dữ liệu không xuất hiện trong traffic (PHAR, Shiro mã hoá, multipart).
+- **Option B Docker — ĐÃ THỬ THẬT** (build image tạm `ethicalquoc:readme-test` từ code hiện tại, xoá sau khi thử): `serve --host 0.0.0.0` + `-p 127.0.0.1:18099:8099` → `/health` trả `{"status": "ok"…}`; `serve` mặc định (bind 127.0.0.1 trong container) → curl lỗi 52 ⇒ bắt buộc `--host 0.0.0.0`. `run --har results/8-12/l1.har --no-replay` với `-v results:/app/results` → 202 vector / 6 finding, report ghi ra host. Image cũ `ethicalquoc:latest` (8 tuần) KHÔNG đụng. README ghi thêm: phải build lại image sau khi đổi code/config; trong container `localhost` = chính container.
+- **[Extension/README.md]** (từ 18/10): bỏ "likely vulnerable"; thêm `.\ethicalquoc.ps1 serve` / Docker, Reload sau cập nhật, ô OOB domain, *Send payloads*, âm báo/notification (đóng popup vẫn được), trang kết quả, evidence levels, giới hạn multipart.
+- **[docs/USER_GUIDE.md]**: Case 2A "Leave config.json at its defaults (oob.test)" sai từ 12/04 (config đã trỏ VPS, note ~1060) → "Set these two values…"; thêm lệnh Docker `serve` cho macOS/Linux; nhắc Reload extension.
+- Không chạy suite (không đổi code).
+
+## 2026-12-11 tối — 📊 Thống kê số lần test từ đầu (user hỏi). KHÔNG SỬA CODE.
+- Cách đếm (scratchpad `final/reports.json`): quét mọi `*.json` có `findings`+`stats` trong `results/`, `D:/Download`, `eval/`, `Web_vul_env/`; bỏ trùng theo MD5 nội dung. Chỉ đếm report user ĐÃ LƯU (extension + CLI); lần quét không lưu, CLI do Claude chạy trong scratchpad, unit test KHÔNG tính.
+- **273 report duy nhất (CẬN DƯỚI — user xác nhận đã xoá bớt report cũ; 14 report có tên trong note đều còn, nên note không giúp ước lượng phần đã xoá)**, 36 ngày khác nhau, 19/10 → 11/12/2026: tháng 10 = 33, tháng 11 = 117, tháng 12 = 123. Tổng 69.147 vector quét, 6.085 finding (cộng dồn, có lặp giữa các lần).
+- Mục tiêu: 188 report Web_vul_env + lab tự dựng, 12 report lab bên thứ ba (external), 69 report PortSwigger (64 instance lab khác nhau), 4 web thật (YouTube 2, Facebook 1, portswigger.net 1).
+- Ngày nhiều nhất: 10/12 (24), 08/12 (23), 05/12 (19), 05/11 (15).
+- ⚠️ 106/273 report (extension cũ) không có `started_at` ⇒ ngày lấy theo thời điểm sửa file; 24 file ngày 25/11 nhiều khả năng là ngày chép vào `results/`, không phải ngày quét.
+- **Bảng tổng (làm lại có cột External — user: "làm lại bảng thống kê tổng có cột external luôn")**; strong = finding `dynamic-strong`, OOB = `stats.oob.confirmed`; cộng dồn mọi report, có lặp. External = cổng 3000/9101/9102/9104 (`external_labs/`); Web_vul_env = localhost còn lại.
+
+  | Tuần | Report | Web_vul_env | External | PortSwigger | Web thật | Vector | Finding | Strong | Attempt | OOB confirmed |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 19/10–25/10 | 6 | 3 | 0 | 0 | 3 | 16.357 | 1.736 | 0 | 579 | 0 |
+  | 26/10–01/11 | 27 | 0 | 0 | 26 | 1 | 3.864 | 131 | 10 | 1.215 | 0 |
+  | 02/11–08/11 | 31 | 31 | 0 | 0 | 0 | 6.027 | 508 | 68 | 4.174 | 18 |
+  | 09/11–15/11 | 22 | 22 | 0 | 0 | 0 | 4.743 | 427 | 59 | 4.244 | 29 |
+  | 16/11–22/11 | 25 | 25 | 0 | 0 | 0 | 5.176 | 498 | 76 | 6.436 | 37 |
+  | 23/11–29/11 | 35 | 35 | 0 | 0 | 0 | 5.440 | 680 | 152 | 8.207 | 95 |
+  | 30/11–06/12 | 60 | 46 | 0 | 14 | 0 | 12.771 | 1.232 | 229 | 17.056 | 161 |
+  | 07/12–13/12 | 67 | 26 | 12 | 29 | 0 | 14.769 | 873 | 133 | 12.731 | 70 |
+  | **Tổng** | **273** | **188** | **12** | **69** | **4** | **69.147** | **6.085** | **727** | **54.642** | **410** |
+
+  | Mục tiêu | Report | Vector | Finding | Strong | (likely_vulnerable, format cũ) | Attempt | OOB confirmed |
+  |---|---|---|---|---|---|---|---|
+  | Web_vul_env + lab tự dựng | 188 | 39.899 | 3.934 | 663 | 15 | 48.522 | 407 |
+  | External (WebGoat, RailsGoat, XVWA, Shiro) | 12 | 2.185 | 100 | 4 | 0 | 138 | 3 |
+  | PortSwigger | 69 | 10.894 | 333 | 60 | 31 | 5.496 | 0 |
+  | Web thật (YouTube, Facebook, portswigger.net) | 4 | 16.169 | 1.718 | 0 | 0 | 486 | 0 |
+  | **Tổng** | **273** | **69.147** | **6.085** | **727** | **46** | **54.642** | **410** |
+
+  - ⚠️ Cột Strong chỉ đếm `evidence=dynamic-strong` (có từ refactor 2026-10-29, note ~2876). Report trước đó dùng `likely_vulnerable`: thêm 15 (Local, 3 report 19/10) + 31 (PortSwigger, 6 report 28–29/10). KHÔNG cộng thẳng vào Strong vì nghĩa cũ rộng hơn (8× `modify_string`→500 cũng tính true, note ~2968-2973).
+  - **Tách lab bên thứ ba (`external_labs/`, note ~472; user: "thống kê phần external web đâu")** — chi tiết cột External ở bảng trên. 12 report, 4 lab, 09–10/12:
+
+    | Lab (cổng) | Report | Finding / Strong | OOB confirmed | Vector chính | Ghi chú |
+    |---|---|---|---|---|---|
+    | WebGoat (9104) | 3 | 17–25 / **1** mỗi lần | **1** mỗi lần | `form_body:token` Java | strong nhờ URLDNS; cả 3 lần giống nhau |
+    | RailsGoat (3000) | 4 | 3–6 / 0,0,0,**1** | 0 | `form_body:user` Ruby | 3 lần sáng 10/12 `static-only` (bug normalize); lần 20:02 sau fix ⇒ strong nhờ 2 chain GHSL (note ~300-315) |
+    | XVWA (9101) | 3 | 2–10 / 0 | 0 | `url_param:r` PHP + Referer | weak đúng: container không có Monolog/Laravel/Symfony (note ~212) |
+    | Shiro vulhub (9102) | 2 | 0–1 / 0 | 0 | `cookie:rememberMe` Unknown | `static-only`: cookie mã hoá AES (note ~436), tool không nhận ra Java |
+
+    - Các finding `cookie:rememberMe` Unknown ở WebGoat/RailsGoat/XVWA = cookie Shiro rò sang cổng khác (cookie 127.0.0.1 không tách theo cổng — giới hạn đã biết), không phải lỗi của các app đó.
+    - Tổng external: 12 report / 100 finding / 4 strong / 3 OOB. ⇒ Web_vul_env + lab tự dựng = 188 report / 3.934 finding / 663 strong / 407 OOB.
+  - **Web thật (user nhớ "có 1 cái strong")**: kiểm cả 4 report — YouTube 19/10 (1.200 finding), YouTube 20/10 (375), Facebook 20/10 (143), portswigger.net 27/10 (0) — đều `likely_vulnerable=0`, `confirmation_status` toàn `Suspected`, không có attempt strong. ⇒ Trong report CÒN GIỮ không có strong nào trên web thật. Nếu từng có thì nằm trong report đã xoá — không kiểm được. Ứng viên gần nhất: 1 trong 3 report Local 19/10 có `likely_vulnerable` 4–6 (quét cùng ngày với YouTube).
+  - Finding theo loại (cộng dồn): PHP 2.545 · Unknown 1.657 · Java 923 · Python Pickle 261 · Ruby 227 · NodeJS 209 · DotNet 204 · YAML 59. Số report có loại đó: PHP 217 · Java 66 · YAML 59 · Ruby 32 · NodeJS 27 · Unknown 26 · Pickle 24 · DotNet 20.
+- Khác: 83 file HAR; note.md có 80 block `##`, mốc ngày sớm nhất 2026-08-27; số unit test tăng 305 → 335 (theo các dòng "Windows/WSL N OK" trong note).
+
+## 2026-12-11 tối — 🧊 FREEZE CODE (user: "ok freeze thôi")
+- Từ giờ KHÔNG sửa code tool (Analyze/, Replay/, Server/, Extension/, Utility/, main.py…), kể cả fix, trừ khi user mở lại rõ ràng. Tiếp nối quyết định freeze tính năng 2026-11-14 và "dừng sửa" 2026-12-08 (ngoại lệ đã có: thông báo scan xong 12/10, fix normalize Ruby 12/10).
+- Trạng thái cuối: đợt test cuối = Web_vul_env `results/12-10-1` (12/12 lab y hệt 8-12-1) + PortSwigger `results/11-12` (10 lab, 0 hồi quy qua 4 đợt — block ngay dưới). Code sửa lần cuối 2026-12-10 20:58 (`replay_request.py`/`serve.py`/`schemas.py`, Extension js).
+- Giới hạn đã biết, giữ nguyên (ghi luận văn, không sửa): ngưỡng oracle tự đặt + khe hở similarity (note ~37); control probe trên JSON ngắn / ngưỡng 0.8 sát l7; OOB per-vector token; OOB bị firewall PortSwigger chặn; strong Java = có deserialize, không phải chain chạy; multipart không replay; cookie ký HMAC; PHAR/markerless cần fuzz mù (hoãn); Tzo regex FP; Referer FP; cookie dùng chung localhost; IGNORE_EXT CLI≠extension; fingerprint substring (rome⊂Chrome).
+- Việc còn lại: viết luận văn (`report/main.tex` — Methodology/Results/Discussion/Conclusion còn TODO), rebuild `main.pdf`.
+
+## 2026-12-11 tối — 📊 PHÂN TÍCH CUỐI TRƯỚC FREEZE: lịch sử từng lab PortSwigger qua 4 đợt (10/29 · 12/06 · 12/08 · 12/11). KHÔNG SỬA CODE.
+- Dựa trên: ánh xạ lab note ~457 (8-12), ~764-771 (pair↔lab), ~795-801 (pair1/2 vs 6-12), ~532 (fix marker `body_compare` 12/07), ~550 (thêm CC4), ~264 (bug normalize Ruby). Script: scratchpad `final/hist.py`.
+- **Ma trận strong/finding** (10/29 pair · 12/06 · 12/08 · 12/11):
+  - l1 Modifying objects: 5/5 · 3/3 · 5/5 · 5/5 — l2 Modifying data types: 5/5 · 3/3 · 5/5 · 5/5
+  - l3 App functionality: — · 0/5 · 0/7 · 0/8 — l4 Arbitrary object injection: 0/6 · — · 0/5 · 0/5
+  - l5 Java Apache Commons: 0/5 · 0/3 · 4/4 · 5/5 — L8 Java custom: 0/4 (+pairr7 0/3) · 0/3 · 4/4 · 5/5
+  - l6 PHP pre-built (HMAC): 0/5 · 0/4 · 0/3 · 0/5 — l7 Ruby: 0/7 · 0/4 · 0/3 · 0/5 — l9 PHP custom: — · 0/3 · 0/4 · 0/5 — PHAR: 0 · 0.
+  - Số finding lệch giữa các đợt = trang được duyệt (thêm/bớt `/product`, `/post`, `/logout`, `change-email`) + 10/29 chưa dedup; không có trường hợp cùng trang mà đổi kết quả ngoài 2 lần đổi có chủ đích bên dưới.
+- **Độ dài trang trả về theo payload ổn định đến từng byte qua các đợt** (mutated, cùng trang): l1 `flip_boolean` +69 cả 4 đợt; l2 privesc → 3239 (10/29, 12/06, 12/08, 12/11); l6 mọi payload 2688 ở `/my-account` cả 4 đợt; l5 URLDNS 2589 từ 10/29; l3/l4/l9 trang 500 trùng byte dù baseline `/` đổi (nội dung blog/shop thay đổi theo instance).
+- **Chỉ 2 thay đổi hành vi qua lịch sử, đều do fix có chủ đích:**
+  1. Java l5/L8 weak → strong từ 12/08: do fix 12/07 đọc marker trên `body_compare` (note ~532). Indicator strong 12/11: `['exception', 'classnotfoundexception', 'internal server error']`, không có dòng control ⇒ `has_deser_marker` ([replay_request.py:484](Replay/replay_request.py#L484), marker ở [:26-29](Replay/replay_request.py#L26)) chặn hạ cấp.
+  2. Ruby l7: 12/08 cả 3 payload cùng 1 trang 500 (2685 byte ở `/my-account`) = payload hỏng do bug normalize (note ~264); 12/11 trở lại **đúng từng byte 12/06** (2662/2755/3654) ⇒ fix normalize 12/10 xác nhận thêm bằng độ dài.
+  - Severity/exploit_type: Medium "String Manipulation" (10/29) → High "Identity Spoofing" (từ 12/06) ở l2/l4/l6; Ruby Medium → High — đổi nhãn có chủ đích (note ~795-801).
+- **⚠️ Quan sát mới (diễn giải, KHÔNG phải bug):** ở Java, "strong" đến từ chain mà server **THIẾU** thư viện (`ClassNotFoundException`), không phải chain chạy được:
+  - l5 (lời giải = CC4, note ~551): CC6/CC1/Spring1/CB1 strong (ClassNotFound), **CC4 weak** (trang 2533 byte, lỗi `InstantiateTransformer` — note ~546, không có marker) — tức chain đúng lại là chain duy nhất (cùng URLDNS) bị hạ weak.
+  - L8 (không có commons-collections4): CC4 cũng ClassNotFound ⇒ strong 10/11 attempt; chỉ URLDNS weak (`ClassCastException`, không thuộc marker).
+  - ⇒ strong Java ở đây nghĩa là "server đã đọc stream Java và tra class" = có deserialize (đúng phạm vi "chỉ phát hiện"), KHÔNG chứng minh chain nào dùng được. Khi viết luận văn không được diễn giải "CC6 strong" thành "CC6 khai thác được".
+- **⚠️ Quan sát mới về ngưỡng (bổ sung phân tích độ nhạy note ~37):** control similarity của attempt bị hạ trong 11-12: l2 0.92–0.99, l3 0.95–0.99, l4 0.93–0.99, l5/L8 0.94–0.95, l6 1.00, l9 0.93–0.99, **l7 0.80–0.96** — chain GHSL 3.4-rc (trang 3654/3556) bị hạ với similarity **0.80–0.81**, sát ngưỡng 0.8. Nếu ngưỡng 0.85 (vẫn trong "vùng ổn định" đo trên Web_vul_env) ⇒ 5 attempt l7 thành strong (lab thật sự có lỗ hổng ⇒ sẽ là TP). ⇒ vùng ổn định 0.70–0.85 chỉ đúng cho Web_vul_env (JSON ngắn); trên trang HTML PortSwigger kết quả nhạy với ngưỡng control ở đầu trên. Số hiển thị đã làm tròn 2 chữ số.
+- **Giải thích từng output `results/11-12` (user: "ghi lời giải thích cho tất cả output"; gom từ note cũ ~520-546, ~572, ~755-812 + đọc lại report):**
+  - **test1 Modifying serialized objects — 5/5 strong (đúng).** `flip_boolean` (`admin b:0→b:1` = lời giải lab) → 200 +69 byte ở mọi trang (note 2026-10-28: link "Admin panel"). 16 gadget phpggc → 200 −167 (`/my-account`) / −6 (trang khác), indicator "length changed −167 … same status 200" + "content differs … similarity=0.85" ⇒ strong theo nhánh content-diff; nội dung khác gì CHƯA xem (`body_sample` cắt). `POST change-email`: 16 gadget → 400, 29 byte ⇒ "clean client rejection — weak" ([replay_request.py:399](Replay/replay_request.py#L399)); finding vẫn strong nhờ `flip_boolean`.
+  - **test2 Modifying data types — 5/5 strong (đúng).** Strong = `access_token→i:0` (+69) và `administrator`+`i:0` (→3239) = lời giải lab. 8 `modify_string` + 16 gadget → 500, control cũng 500 (sim 0.92–0.99) ⇒ hạ weak. `change-email`: `i:0` → 400 ⇒ clean rejection weak.
+  - **test3 Using application functionality — 8/0 (weak đúng luật).** Mọi payload → 500, control 500 (sim 0.95–0.99), trang lỗi PHP không có `unserialize()` (marker PHP duy nhất, note ~521) ⇒ hạ. Riêng: `GET /avatar?avatar=wiener` baseline 404 = mutated 404 cả 26 (không indicator); `POST /my-account/avatar` baseline 400 "No user param supplied" (multipart không có body trong HAR/CDP, note ~524-526) → 500, control 500 sim 0.99; `POST /my-account/delete` baseline đã 500 (2955) ⇒ từ khoá lỗi "present in BOTH" ⇒ không tính. Lời giải lab (đổi `avatar_link` rồi xoá tài khoản) = khai thác, ngoài phạm vi.
+  - **test4 Arbitrary object injection — 5/0.** Lời giải cần object `CustomTemplate` (`lock_file_path`, `__destruct`) lấy từ file backup `.php~` (note ~572) — tool không đọc source nên không dựng được; payload chung (`modify_string`, phpggc) → 500, control 500 (sim 0.93–0.99) ⇒ weak. Strong không kỳ vọng.
+  - **test5 Java Apache Commons — 5/5 strong (strong = "có deserialize", không phải "chain chạy").** Xem mục ⚠️ Java ở trên: CC6/CC1/Spring1/CB1 strong nhờ `classnotfoundexception`; CC4 (lời giải) + URLDNS weak. OOB `collector_unreachable` + 1 skip = mạng 20:24–20:37.
+  - **test6 PHP pre-built gadget — 5/0 (đúng).** Cookie = JSON `{"token":…,"sig_hmac_sha1":…}` (note ~810); tool không có SECRET_KEY (lộ ở phpinfo) để ký lại ⇒ server từ chối trước khi unserialize ⇒ mọi payload cùng 1 trang 2688 byte, control sim 1.00 ⇒ weak.
+  - **test7 Ruby documented gadget — 5/0.** Payload đúng định dạng sau fix normalize; 3 payload ra 3 trang khác nhau (2662/2755/3654) nhưng control 500 sim 0.80–0.96, không có marker Ruby ⇒ hạ (chain 3.4-rc sát ngưỡng, xem mục ⚠️ ngưỡng). `change-email` baseline đã 500 (21 byte, hành vi lab). Lời giải (chain vakzz/devcraft) cần OOB/RCE mà lab chặn outbound.
+  - **test8 Java custom gadget — 5/5 strong (cùng nghĩa test5).** Không có commons-collections4 ⇒ cả CC4 cũng ClassNotFound ⇒ 10/11 strong; URLDNS weak. Lời giải thật = SQLi qua `ProductTemplate.readObject()` cần source `/backup` — tool không làm.
+  - **test9 PHP custom gadget — 5/0.** Cần chain tự dựng `CustomTemplate`/`DefaultMap` từ source backup; payload chung → 500, control sim 0.93–0.99 ⇒ weak. Strong không kỳ vọng.
+  - **test10 PHAR — 0 finding (đúng thiết kế)**, xem mục ngay dưới.
+- **Chi tiết TỪNG VECTOR (finding) trong `results/11-12`** (user: "giải thích chi tiết từng vector trong report"; script scratchpad `final/pervec.py`, đọc `payload_type`/`chain`/`sent_value` giải mã base64 + `indicators` mỗi attempt). Mọi vector = cookie `session`. Ký hiệu: baseline status/độ dài → kết quả từng nhóm payload. Lý do weak lấy nguyên từ indicator: "control hạ" = control junk cũng 500 + similarity ≥ 0.8 + không marker ([replay_request.py:484](Replay/replay_request.py#L484)); "4xx sạch" = [:399](Replay/replay_request.py#L399).
+  - **Bộ 26 payload PHP** (test2,3,4,6,9): 8 `modify_string` (username hoặc access_token = administrator/admin/root/superuser) · `type_juggle` access_token→`i:0` · `type_juggle_privesc` administrator+`i:0` · 9 phpggc in-band (Monolog/RCE1 ×4 hàm passthru/unlink/system/exec, Laravel/RCE1 ×4, Symfony/RCE1) · 7 phpggc OOB `curl` (Monolog ×3, Laravel ×3, Symfony). test1 chỉ 17 (`flip_boolean` + 16 phpggc) vì object có field boolean.
+  - **test1 (l1)** — 5 vector, đều strong:
+    - `GET /my-account?id=wiener` (occ 3) 200/3315: `flip_boolean` → 200/3384 (+69, sim 0.99) strong; 16 phpggc → 200/3148 (−167, sim 0.85) strong.
+    - `GET /` và `GET /logout` 200/10763: flip → 10832; 16 phpggc → 10757 (−6, sim 1.00) strong. `/logout` cùng độ dài với `/` (suy luận: replay đi theo redirect 302 về `/`; chưa kiểm).
+    - `GET /product?productId=1` 200/3917: flip → 3986; phpggc → 3911 (−6) strong.
+    - `POST /my-account/change-email` 200/3315: flip → 3384 strong; 16 phpggc → 400/29 byte ⇒ 4xx sạch weak.
+    - Ghi chú: phpggc ra 200 + trang ngắn hơn = server chấp nhận object lạ thay `User` (có deserialize) — CHƯA xem nội dung khác (body cắt).
+  - **test2 (l2)** — 5 vector, đều strong:
+    - `/my-account?id=wiener` (occ 3), `/product?productId=1`, `/logout`, `/`: `i:0` → 200 (+69) strong; administrator+`i:0` → 200 (3239 ở my-account; +76 ở trang khác) strong; 8 modify_string → 500 (username: 2562–2567 / 2847 cho administrator; access_token: 2812–2821) control hạ (sim 0.92–0.99); 16 phpggc → 500/2558 (`/`,`/logout` 2460) control hạ.
+    - `POST change-email`: `i:0` strong; administrator+`i:0` → 400/29 ⇒ 4xx sạch weak; còn lại như trên.
+    - Ý nghĩa (suy luận, khớp mô tả lab): `modify_string` 500 vì token không khớp user; `i:0` qua được do so sánh lỏng `==` của PHP ⇒ đúng bản chất lab.
+  - **test3 (l3)** — 8 vector, đều weak:
+    - `GET /my-account?id=wiener` (occ 3), `/my-account/`, `/post?postId=1`, `/`, `POST change-email`: mọi payload → 500; độ dài trang lỗi theo giá trị field (username 2670–2679, access_token 2920–2929, `i:0` 2917, phpggc 2666; `/` lệch −98) ⇒ control hạ (sim 0.95–0.99).
+    - `POST /my-account/avatar` baseline 400/24 ("No user param supplied", multipart thiếu body) → 500 như trên, control hạ.
+    - `POST /my-account/delete` baseline 500/2955 → 500; 24/26 attempt "từ khoá lỗi có ở CẢ baseline và mutated" ⇒ không tính, 2 attempt control hạ.
+    - `GET /avatar?avatar=wiener` (occ 2) 404/11 → 404/11 cả 26 ⇒ không đổi gì (endpoint không phụ thuộc cookie).
+  - **test4 (l4)** — 5 vector (`/`, `/my-account?id=wiener` occ 3, `/logout`, `/product?productId=1`, `POST change-email`), đều weak: mọi payload → 500, độ dài theo field (my-account: username 2568–2577, access_token 2784–2793, phpggc 2564), control hạ (sim 0.95–0.99). Lời giải cần `CustomTemplate` từ source.
+  - **test5 (l5)** — 5 vector (`/`, `/logout`, `/my-account?id=wiener` occ 3, `/product?productId=1`, `POST change-email`), đều strong. Mỗi vector 11 payload ysoserial:
+    - URLDNS → 500 (2589; `/` 2491) control hạ (sim 0.94) — lỗi `ClassCastException` (note ~545), không phải marker.
+    - CC6/CC1/Spring1/CB1 × (nslookup, curl) → 500 (2565/2555/2586/2556) có `classnotfoundexception` ⇒ strong (thư viện KHÔNG có).
+    - CC4 × 2 → 500/2533 control hạ (sim 0.95) — thư viện CÓ, lỗi `InstantiateTransformer` (note ~546).
+    - `change-email`: CC6-nslookup SKIP (`Connection reset by peer`).
+  - **test6 (l6)** — 5 vector (`/product?productId=2`, `/my-account?id=wiener` occ 3, `POST change-email`, `/`, `/logout`), đều weak: CẢ 26 payload → 500 đúng 2688 byte, control sim 1.00 ⇒ server từ chối chữ ký HMAC trước khi unserialize; payload nào cũng như nhau.
+  - **test7 (l7)** — 5 vector (`/logout`, `/`, `/my-account?id=wiener` occ 2, `POST change-email` baseline 500/21, `/product?productId=1`), đều weak. 3 payload: Marshal helper (`Object @cmd="whoami"`) → 500/2662, GHSL 3.2.4 (`Gem::SpecFetcher`/`Gem::Specification`) → 2755, GHSL 3.4-rc (`Gem::Version`/`Gem::RequestSet::Lockfile`) → 3654 (`/` lệch −98: 2564/2657/3556); control hạ với sim 0.95–0.96 / 0.94 / **0.80–0.81**.
+  - **test8 (L8)** — 5 vector (`/logout`, `/`, `/my-account?id=wiener` occ 3, `/product?productId=PROD1`, `POST change-email`), đều strong: URLDNS → 500/2607 control hạ; CC6/CC1/Spring1/CB1/**CC4** × 2 → 500 (2583/2573/2604/2574/2597) `classnotfoundexception` ⇒ strong (10/11).
+  - **test9 (l9)** — 5 vector (`/product?productId=1`, `/logout`, `/my-account?id=wiener` occ 3, `/`, `POST change-email`), đều weak: mọi payload → 500, độ dài theo field (product: username 2637–2646, access_token 2853–2862, phpggc 2633), control hạ (sim 0.95–0.99).
+  - **test10 (PHAR)** — 186 vector quét, 0 qua gate ⇒ report không có vector nào (lý do: mục ngay dưới).
+  - Nhận xét chung: trong cùng 1 lab, các vector khác nhau chỉ ở baseline (độ dài trang gốc); trang lỗi gần như giống hệt (suy luận: cookie `session` được deserialize ở 1 chỗ chung cho mọi trang). Trang `/` và `/logout` luôn cùng độ dài (xem test1).
+- **Vì sao PHAR 0 finding (user hỏi 12/11 tối; bổ sung note ~782/~812, KHÔNG viết vào luận văn theo user):**
+  - HAR `6-12-portswigger/Using PHAR…har` (đã liệt kê lại): cookie `session` = chuỗi ngẫu nhiên (`vwLJzWBjx55Y3gs8ormO`), không phải serialize; `POST /login`, `change-email` = form thường; `POST /my-account/avatar` → 400, không có `postData` (giới hạn multipart note ~528); KHÔNG có request lấy ảnh avatar (`…avatar.php?avatar=wiener`) vì lần duyệt chưa upload được avatar ⇒ không giá trị nào qua gate ⇒ `no_canaries`.
+  - Tool chỉ nhận PHAR khi traffic ĐÃ chứa `phar://`: [finderprint.py:125](Analyze/finderprint.py#L125), gate [signatures.py:170](Utility/signatures.py#L170)/[:340](Utility/signatures.py#L340) → `_mutate_wrapper_phar()` [payloadMutation.py:1734](Analyze/payloadMutation.py#L1734) (sinh .phar bằng phpggc, chỉ in hướng dẫn upload [:1763], không tự upload).
+  - Lab này kẻ tấn công phải TỰ chèn `phar://` vào tham số đường dẫn vốn chỉ chứa `wiener` + upload file polyglot ⇒ ngoài phạm vi phát hiện thụ động; muốn bắt cần fuzz mù (Option B, hoãn) / nhóm "Wrapper" hoãn (SCOPE 2026-10-30); đang freeze ⇒ không làm. ⇒ 0 finding là ĐÚNG thiết kế, không phải bug.
+- Sức khoẻ dữ liệu 11-12: baseline mỗi finding không trôi (1 cặp status/độ dài cho mọi attempt), `sent_value` có ở mọi attempt trừ 1 skip (CC6 @ change-email, `Connection reset by peer`), 0 indicator time-based. Vector 12/11 = 182 vs 12/08 = 184 ở l1/l2/l4 (−2) khớp việc 12/08 sáng còn lỗi header cũ (note ~471); không so vector thô thêm (user chốt 08/12).
+- Thời gian/attempt: 12/08 sáng 2.6–3.7 s; 12/11 chiều 3.4–3.9 s; 12/11 tối test5 13.4 s, test6 6.4 s (ngay sau đoạn VPS timeout 20:24–20:37) ⇒ mạng, không phải code.
+- **Kết luận trước freeze**: trên 10 lab PortSwigger, kết quả lặp lại được qua 4 đợt (≈6 tuần); mọi thay đổi đều truy được về fix có ghi note; 0 hồi quy. Các giới hạn đã biết giữ nguyên: OOB bị firewall chặn, control probe hạ weak trang lỗi chung, l6 cookie ký HMAC, l3 multipart, PHAR không qua cookie.
+
+## 2026-12-11 — 📊 Đọc `results/11-12` (extension, 10 lab PortSwigger deser, test1-1 … test10-1, 15:25–21:14, KHÔNG có HAR). KHÔNG SỬA CODE.
+- Ghép lab (theo số finding/attempt/ngôn ngữ, khớp thứ tự đợt 8-12 note ~457): test1 Modifying serialized objects · test2 Modifying data types · test3 Using application functionality · test4 Arbitrary object injection PHP · test5 Java Apache Commons · test6 PHP pre-built gadget · test7 Ruby documented gadget · test8 Java custom gadget · test9 PHP custom gadget · test10 PHAR.
+- Kết quả (finding/strong, OOB): test1 5/5 · test2 5/5 · test3 8/0 · test4 5/0 · test5 5/5 · test6 5/0 · test7 5/0 · test8 5/5 · test9 5/0 · test10 0 (186 vector, `no_canaries`). Mọi finding = cookie `session`, đúng ngôn ngữ (PHP 1-4,6,9; Java 5,8; Ruby 7). OOB 0 ở mọi lab (firewall PortSwigger, note ~731).
+- **So từng finding với `results/8-12`** (key method+path+location+name, chuẩn hoá productId/postId): KHÔNG có finding nào mất hay đổi evidence/severity/type. Chỉ THÊM finding do duyệt thêm trang (`/product?productId=…`, `/post?postId=…`, `/`, `change-email`) — cùng kết quả như các trang cũ của lab đó. Tập strong giữ nguyên: l1, l2, l5, L8.
+- test2: attempt strong ĐÚNG lời giải lab — `access_token`→`i:0` (type juggling, 200 +69 byte) và `username=administrator`+`i:0` (200 −85 byte); gadget PHP còn lại 500 + control cũng 500 ⇒ hạ weak (luật control).
+- **test7 Ruby — fix normalize (2026-12-10) CÓ hiệu lực trên lab thật**: `normalized` giữ nguyên `I"%ef8wqx5vzk1o8vfbxe8by1me6uy8an8x` (byte độ dài `%` = 32+5 rồi token bắt đầu `ef`) — trước fix `%ef` bị url-decode thành 0xEF (note ~254). 3 payload gửi đi giải mã ra Marshal hợp lệ (`04 08`). Vẫn weak: mọi payload 500 nhưng control cũng 500, similarity 0.81–0.96, không marker ⇒ hạ (luật control). Độ dài trang 500 khác nhau theo payload (2662/2755/3654) ⇒ có thể server trả lỗi khác nhau theo payload, nhưng `body_sample` cắt 2000 ký tự nên không thấy nội dung lỗi; CHƯA kiểm live.
+- test5: `stats.oob = collector_unreachable` — serve không tới được VPS `157.245.194.153` (timed out) và domain; + 1 attempt skip `Connection reset by peer` (CC6 @ change-email). Các lab chạy trước/sau (`test4` 16:07, `test6` 20:39) OOB `ran` ⇒ mạng chập chờn khoảng 20:24–20:37, không do code. Strong 5/5 không ảnh hưởng (tín hiệu in-band).
+- Thời gian: 61–830 s/lab, chậm hơn 8-12 ở đợt tối (test5 739 s / 55 attempt ≈ 13 s/attempt; test6 830 s / 130). Do mạng tới lab Ireland (mỗi request 1 kết nối TLS mới, note ~652) + đoạn mạng lỗi ở test5; không dùng làm số đo hiệu năng.
+- Kết luận: kết quả PortSwigger ỔN ĐỊNH so với 8-12, fix 12/10 không làm hồi quy; fix normalize Ruby xác nhận trên dữ liệu thật.
+
+## 2026-12-11 — 🔍 Điều tra sâu: vì sao `results/12-10-1` nhanh gấp đôi `8-12-1` (user: "có khi nào từ các fix trong ngày hôm trước ko"). KHÔNG SỬA CODE.
+- Tiếp mục ❓ trong block "Đọc results/12-10-1" (dưới). Kết luận: **KHÔNG do fix 12/10; 12/08 tối mới là lần chậm bất thường.**
+- **1. Code**: file đổi sau 12/08 18:00 = `transforms.py` (11:17), `normalize.py` (11:38), `main.py` (16:10, chuông CLI), `replay_request.py`/`serve.py`/`schemas.py` (20:57, CSRF mask + `sent_value`), Extension/*.js. `Analyze/payloadMutation.py` (sinh payload, gọi phpggc/ysoserial/ysonet) và `tools/` KHÔNG đổi. Số attempt 2 đợt y hệt ⇒ số lần gọi phpggc như nhau. Mask CSRF chỉ thêm việc (chậm hơn chứ không nhanh hơn).
+- **2. Tách thời gian theo phần việc** (lab secure chỉ có vector PHP `ref_tag` ⇒ đo sạch):
+  | Phần | 12/08 tối | 12/10 tối | Bản chất |
+  |---|---|---|---|
+  | mỗi vector PHP | 15.8 s (14.9–18.1) | 8.0 s (7.7–8.9) | 6 lần phpggc (OOB, không cache được, note ~1180) + ~20 attempt |
+  | phần Java (19 finding) | 167–200 s | 79–90 s | ysoserial `java -jar` jar 59 MB trên /mnt/d |
+  | phần .NET (17 finding) | 95.6 s | 52.5 s | ysonet.exe qua interop WSL→Windows |
+  | phần Python/Node/Ruby (26–33 attempt, sinh payload trong Python) | 6–22 s | 4–28 s | chủ yếu gửi request — KHÔNG nhanh lên |
+  ⇒ Chỉ phần **tiến trình con đọc công cụ từ ổ Windows** chậm ×2; gửi request không đổi ⇒ loại mạng/VPN/Docker port-forward.
+- **3. 12/10 là mức bình thường, 12/08 mới lệch**: 8.0 s/vector ≈ 6 × 1.2 s phpggc (đo 11/30 note ~1180: 1.2–1.8 s; đo lại 12/10: 1.18–1.27 s). 15.8 s/vector ⇒ ~2.4 s/lần phpggc ⇒ vượt cả dải đo 11/30.
+- **4. Loại Windows Update / khởi động lại**: máy KHÔNG khởi động lại từ 6/12 08:29 tới 10/12 12:16; trưa 10/12 cài Windows 11 26H2 (build 26200→26300) + reboot 12:16–12:18, 15:02. Nhưng CLI trên cùng HAR DevTools chạy TRƯỚC reboot (cùng phiên máy với 12/08, Windows cũ) đã nhanh: java_8081 160.5 s (11:43) / 141.3 s (12:00) vs 138.5 s (23:44, Windows mới); php_8082 109.2 / 111.8 s vs 105.4 s; dotnet_8090 54.3 vs 59.5 s ⇒ không phải do bản Windows/reboot.
+- **5. Defender**: log Operational 12/08 không có scan (1000/1001) trong 20:38–21:58; chỉ cloud lookup (2010) lúc 20:11 và cập nhật chữ ký 09:31, 12:06.
+- **Còn lại (CHƯA chứng minh)**: tải máy lúc 12/08 tối làm chậm I/O 9P (/mnt/d) và interop — user xác nhận có hôm máy chậm/mạng lag. Không có số liệu CPU/IO lịch sử để kiểm.
+  - User (11/12): "có khi hôm đó tôi vừa chơi game vừa quét" — khớp mẫu số liệu (game chiếm CPU/ổ đĩa ⇒ khởi động php/java + đọc hàng trăm file qua 9P chậm; request localhost nhẹ nên gần như không đổi). Vẫn là giả thuyết, user không chắc.
+  - Khuyến nghị khi đo thời gian cho luận văn: chạy lúc máy rảnh, đóng app nặng.
+- Hệ quả: (a) `duration_seconds` giữa các đợt không dùng làm thước đo hiệu năng (giữ quyết định block dưới); (b) thời gian quét lab trên WSL phụ thuộc chủ yếu tốc độ đọc /mnt/d của phpggc/ysoserial (đã biết note ~824-830; Docker không bị vì công cụ nằm trong image).
+
 ## 2026-12-11 — ✍️ Luận văn: thêm mục giới hạn "ngưỡng oracle tự đặt" (user: "ok chọn A, viết đoạn giới hạn vào luận văn đi").
 - Quyết định: **phương án A** — KHÔNG lấp khe hở giữa 2 ngưỡng `_compare`, giữ 0.8 / 0.5, chỉ ghi giới hạn. Căn cứ: phân tích độ nhạy ngay dưới (lấp khe hở ⇒ +1 FP Java secure; dải similarity sink/không-sink chồng nhau).
 - [report/main.tex](../report/main.tex) mục `\subsection{Limitations}`: thêm bullet "The replay oracle uses hand-set thresholds", đặt sau bullet OOB, trước "Platform constraints". Nội dung: 2 ngưỡng tự đặt + chỉnh được trong config.json; độ nhạy 1.098 attempt (vùng 0.70–0.85 × ≥0.4 ⇒ 30–31/34 sink, 0 FP); khe hở (8 attempt sink, 6 attempt Java secure, chồng nhau ⇒ để nguyên); control probe yếu trên JSON ngắn; lab vẫn strong nhờ attempt khác/OOB, target không có 2 thứ đó ⇒ weak; phân tích chỉ trên lab, body JSON ngắn.

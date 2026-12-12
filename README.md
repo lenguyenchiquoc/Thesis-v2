@@ -1,8 +1,15 @@
 # EthicalQuoc
 
-CLI decision-support tool for detecting insecure deserialization in black-box web applications, with automated payload mutation and pentest-oriented reporting.
+Decision-support tool for **detecting** insecure deserialization in black-box web applications. It works on HTTP traffic you capture while using the target (a Chrome extension or a HAR file), generates format-specific probe payloads, replays them, and reports where deserialization is *suspected* and how strong the evidence is. It does not exploit anything and does not make the final call — a human tester does.
 
-Built as a pre-thesis project at International University — VNU-HCM. Not a production security scanner — intended for lab/CTF/authorized pentest environments only. See [Disclaimer](#disclaimer).
+Two ways to use it, both running the exact same pipeline:
+
+- **Chrome extension** (`Extension/`) + local bridge (`main.py serve`) — browse the target, click **Complete**, read the report.
+- **CLI** (`main.py run --har …`) — scan a HAR exported from DevTools.
+
+New users: start with the step-by-step **[User Guide](docs/USER_GUIDE.md)** (detection-only setup and OOB setup).
+
+Built as a Bachelor thesis project at International University — VNU-HCM. Not a production security scanner — intended for lab/CTF/authorized pentest environments only. See [Disclaimer](#disclaimer).
 
 ## Table of contents
 
@@ -21,27 +28,31 @@ Built as a pre-thesis project at International University — VNU-HCM. Not a pro
 EthicalQuoc runs a black-box analysis pipeline over HTTP traffic captured from a target application. Instead of requiring the tester to manually spot a serialized parameter, identify its format, and hand-craft an exploit (the current state of tools like `ysoserial`/`phpggc`), it automates the pipeline end to end:
 
 ```
-Stage 1  Input Collection   (scan)      HAR file or live browser capture -> raw HTTP vectors
-Stage 2  PostFilter                     drop noise: irrelevant locations/headers, keep suspicious values
-Stage 3  CleanFilter                    strip known prefixes (Bearer, session=, Cookie:, ...)
-Stage 4  Normalize                      peel URL-encoding / Base64 / gzip / hex layers (BFS, multi-layer)
-Stage 5  Fingerprint                    classify against known serialization signatures + confidence score
-Stage 6  Exploitability Analysis        map fingerprint -> exploit type, severity, suggested probe
-Stage 7  Payload Mutation               generate type-specific exploit payloads for the suggested probe
-Stage 8  Replay + Confirmation (assess) inject payload into the real request, compare vs baseline response
-Stage 9  Report                         split findings into Confirmed vs Suspected, export JSON
+Stage 1  Input Collection           HAR (from the extension or DevTools) -> raw HTTP vectors
+Stage 2  PostFilter                 drop noise: irrelevant locations/headers, keep suspicious values
+Stage 3  CleanFilter                strip known prefixes (Bearer, session=, Cookie:, ...)
+Stage 4  Normalize                  peel URL-encoding / Base64 / gzip / hex layers (BFS, multi-layer)
+Stage 5  Fingerprint                classify against known serialization signatures + confidence score
+Stage 6  Exploitability Analysis    map fingerprint -> exploit type, severity, suggested probe
+Stage 7  Payload Mutation           generate type-specific probe payloads (ysoserial, phpggc, ysonet, ...)
+Stage 8  Replay                     send baseline / mutated / non-serialized control requests, compare responses
+Stage 9  OOB confirmation           poll the OOB collector for callbacks carrying the vector's token
+Stage 10 Report                     findings ranked by evidence level, exported as JSON
 ```
 
-Each stage writes structured JSON, so any stage can be re-run or inspected independently without re-running the whole pipeline.
+`run --dump-stages` writes the intermediate scan/analyze/assess JSON next to the report, so each stage can be inspected separately.
 
-### Confirmed vs Suspected
+### Evidence levels
 
-A signature match alone (e.g. "this cookie contains `__wakeup`") is not proof of exploitability in a black-box setting — it only means the *shape* of the data looks dangerous. EthicalQuoc keeps this distinction explicit throughout the pipeline:
+A signature match alone (e.g. "this cookie contains `__wakeup`") is not proof in a black-box setting — it only means the *shape* of the data looks dangerous. Every finding therefore carries an `evidence` level:
 
-- **Suspected** — the exploitability analysis stage detected a signature/pattern and generated a payload for it, but nothing has confirmed the target actually deserializes it.
-- **Confirmed** — the `assess` stage replayed the mutated payload against the live target and observed real evidence: a timing delay, a status/response-length change, or an error/exception disclosed in the response.
+| `evidence` | Meaning |
+|---|---|
+| `static-only` | Serialized data was detected, but no payload was replayed (`--no-replay`, the extension's *Send payloads* box unticked, or no request could be delivered). |
+| `dynamic-weak` | Payloads were sent, but the response gave no deserialization-specific signal — e.g. the target returned the same error page for a payload and for non-serialized junk (control probe), or a clean 4xx rejection. |
+| `dynamic-strong` | At least one payload produced a response the control probe did not: a status/length/content change, a new object class or deserializer error (e.g. `ClassNotFoundException`), or a time delay. |
 
-A failed or skipped replay (timeout, unreachable target) never downgrades a finding to "not vulnerable" — it just means it wasn't verified this run.
+Independently of these levels, a finding is marked **OOB ✓** (`oob_confirmed`) when the OOB collector received a callback carrying that vector's token. A strong signal means the target *processes* the serialized data; it does not prove that a particular gadget chain is exploitable. A skipped replay (timeout, unreachable target) never turns a finding into "not vulnerable".
 
 ## Supported serialization formats
 
@@ -66,7 +77,8 @@ All mutation paths that shell out to an external tool (`ysoserial`, `phpggc`, `y
 git clone https://github.com/lenguyenchiquoc/Thesis.git
 cd Thesis
 .\setup.ps1                 # one-time: installs Ubuntu (WSL2) + java/php/ruby/python3 inside it
-.\ethicalquoc.ps1 analyze -i results/scan_output.json -o results/analyze_output.json
+.\ethicalquoc.ps1 serve     # bridge for the Chrome extension (keep this window open)
+.\ethicalquoc.ps1 run --har capture.har -o results/report.json   # or: scan a HAR from the CLI
 ```
 `setup.ps1` is idempotent (safe to re-run) — it installs the `Ubuntu` WSL distro if missing, then `java`/`php`/`ruby`/`python3` inside it, and enables `phar.readonly=0` for phpggc. After that, `ethicalquoc.ps1 <args>` runs `main.py` inside that Ubuntu WSL environment for every command — arguments are passed straight through, e.g. `.\ethicalquoc.ps1 run --har TestCase/comprehensive.har -o results/report.json`.
 
@@ -78,15 +90,24 @@ This gets **all 4 mutation paths working from one command** (`ysoserial`, `phpgg
 git clone https://github.com/lenguyenchiquoc/Thesis.git
 cd Thesis
 docker build -t ethicalquoc .
-docker run --rm -v "$(pwd)/results:/app/results" ethicalquoc analyze -i results/scan_output.json
+
+# Bridge for the Chrome extension. Inside the container the bridge must listen on 0.0.0.0,
+# otherwise the port mapping cannot reach it; the mapping itself stays on 127.0.0.1 so the
+# bridge is still reachable from your own machine only.
+docker run --rm -p 127.0.0.1:8099:8099 ethicalquoc serve --host 0.0.0.0
+
+# CLI: put the HAR under results/ and scan it
+docker run --rm -v "$(pwd)/results:/app/results" ethicalquoc run --har results/capture.har -o results/report.json
 ```
 The image bundles Python, Java (JRE), PHP CLI, and Ruby — every mutation path except `.NET`/`ysonet` works out of the box. Use this on macOS/Linux, or on Windows if you'd rather not set up WSL2.
+
+The image contains a copy of the source and of `config.json` at build time — rebuild it (`docker build …`) after pulling new code or editing `config.json`. Inside the container, `localhost` / `127.0.0.1` mean the container itself, so a target running on your own machine is not reachable under those names; Internet targets (e.g. PortSwigger labs) work normally.
 
 **`.NET` mutation (`ysonet`) does not work inside the Docker container.** `ysonet.exe` is a Windows .NET Framework binary; running it under Linux requires `mono`, and testing confirmed all 3 gadgets this project uses fail under `mono` — `ObjectDataProvider` because it depends on WPF (`PresentationFramework`), which mono never implemented, and `TypeConfuseDelegate`/`ActivitySurrogateSelector` fail with unrelated errors (mono is an independent reimplementation of .NET Framework, not a 1:1 port, and these gadgets rely on low-level reflection tricks mono doesn't replicate exactly).
 
 ### Option C — Manual local install (no wrapper, full control)
 
-Requires Python 3.10+. The core pipeline (`scan --har`, `analyze`, `assess`, `report`) only needs the standard library (`json`, `re`, `base64`, `subprocess`, `urllib`) — no extra Python packages. Additional runtimes are needed only for the features that shell out to them:
+Requires Python 3.10+. The core pipeline (`run`, `serve`) only needs the standard library (`json`, `re`, `base64`, `subprocess`, `urllib`) — no extra Python packages. Additional runtimes are needed only for the features that shell out to them:
 
 | Feature | Requires |
 |---|---|
@@ -95,32 +116,58 @@ Requires Python 3.10+. The core pipeline (`scan --har`, `analyze`, `assess`, `re
 | Ruby mutation (Marshal payloads) | `ruby` on PATH |
 | .NET mutation (`ysonet`) | already vendored, works out of the box on Windows 10/11 — not available on Linux/macOS (`mono` cannot run it, see [Known limitations](#known-limitations)) |
 
-If a runtime is missing, the corresponding mutation returns a clear `{"error": ..., "hint": ...}` entry instead of failing silently — everything else in the pipeline still works.
+If a runtime is missing, the corresponding mutation returns a clear `{"error": ..., "hint": ...}` entry instead of failing silently — everything else in the pipeline still works. With a manual install, use `python main.py serve` / `python main.py run …` wherever this README shows `.\ethicalquoc.ps1 …`.
 
 ## Usage
 
-The tool runs the whole pipeline (scan → filter → normalize → fingerprint → exploit analysis → mutate → replay → OOB confirm) in one command on a HAR exported from your browser's DevTools. This is the exact same `run_pipeline` the browser extension uses, so a CLI report is identical in shape to an extension report.
+Both front-ends call the same `run_pipeline`, so an extension report and a CLI report have the same shape. The [User Guide](docs/USER_GUIDE.md) walks through the same steps in more detail.
 
-```bash
-# Full pipeline in one shot (replay + OOB confirmation included)
-python main.py run --har capture.har -o results/report.json
+### Chrome extension (recommended)
+
+1. Start the local bridge and keep the window open:
+   ```powershell
+   .\ethicalquoc.ps1 serve          # Windows/WSL2 (Option A). Manual install: python main.py serve
+   ```
+   It listens on `127.0.0.1:8099`. The captured HAR carries real session cookies, so the bridge accepts loopback connections only and must never be exposed.
+2. Load the extension once: `chrome://extensions` → **Developer mode** → **Load unpacked** → select the `Extension/` folder. After pulling new code, click **Reload** on the extension card (a browser restart is not enough).
+3. Open the popup and check that it shows **● server connected**.
+4. Optional settings in the popup:
+   - **OOB domain** — leave empty to use `oob_domain` from `config.json`, or type your own collector domain (see [OOB confirmation](#oob-confirmation)).
+   - **Send payloads (active replay)** — untick for a passive, detection-only scan (no request is sent to the target; findings stay `static-only`).
+5. Open the target, log in, click **Start capture**, use the features you want tested, then click **Complete**. Chrome shows a *"… is debugging this browser"* banner while capturing — that is expected.
+6. When the scan finishes the extension plays a short sound and shows a notification. **View full report** opens the results page (findings with severity, evidence level, OOB ✓, every payload sent and the response it produced); **Download JSON** saves the raw report.
+
+See [Extension/README.md](Extension/README.md) for extension-specific notes.
+
+### CLI
+
+Run the whole pipeline on a HAR exported from Chrome DevTools (Network tab → *Export HAR*):
+
+```powershell
+.\ethicalquoc.ps1 run --har capture.har -o results/report.json     # manual install: python main.py run ...
 ```
-
-Useful flags:
 
 | Flag | Effect |
 |---|---|
-| `--oob-domain <collector>` | Embed this out-of-band collector domain in canary payloads (same field the extension sends). Omit to fall back to `config.json`/env, or run detect-only when none is configured. |
-| `--no-replay` | Static detection only — stop after mutate, skip replay/assess/OOB (no live requests are sent). |
-| `--dump-stages` | In the same run, also write `<report>.scan.json` / `.analyze.json` / `.assess.json` next to the report, so each stage's output can be inspected manually — no separate commands needed. |
+| `--oob-domain <domain>` | Embed this OOB collector domain in canary payloads (same as the extension's OOB field). Omit to use `config.json` / the `ETHICALQUOC_OOB_DOMAIN` environment variable. |
+| `--no-replay` | Static detection only — no request is sent to the target (no replay, no OOB). |
+| `--dump-stages` | Also write `<report>.scan.json` / `.analyze.json` / `.assess.json` next to the report for stage-by-stage inspection. |
 
-`-o` is optional. If omitted, the report is still saved — under `results/<DDMMYYYY>/report_<HHMMSS>.json` (the date folder is created automatically), so nothing is silently lost when you forget to name an output file. Each dumped stage file is plain JSON — see `results/` for examples.
+`-o` is optional. Without it the report goes to `results/<DDMMYYYY>/report_<HHMMSS>.json`. An interactive CLI run rings a short "done" sound at the end.
 
-> The browser extension talks to a local bridge: `python main.py serve` (binds `127.0.0.1:8099` by default). The HAR carries real session cookies, so the server is loopback-only and must never be exposed.
+### OOB confirmation
+
+Some payloads (URLDNS, `nslookup`/`curl` canaries, JNDI lookups) make the target call back out of band. The tool embeds a per-vector token in those payloads and, after the replay, polls a collector (`oob_collector_url`) for callbacks. A callback can only arrive if the **target can reach the collector**:
+
+- **Target on your own machine (e.g. a Docker lab):** run the collector locally with `.\start-oob.bat` (macOS/Linux: `python -m Server.oob_collector --http-port 9000 --dns-port 53 --ldap-port 1389`) and set `oob_domain` / `oob_collector_url` accordingly.
+- **Target on the Internet:** you need a VPS with a public IP and a domain with an NS record; `Server/setup_vps.sh` installs the collector as a service.
+- **No collector:** set both `oob_domain` and `oob_collector_url` to `""` — the scan runs detection + replay only and reports OOB as `not_configured`.
+
+Step-by-step instructions for all three cases are in the [User Guide](docs/USER_GUIDE.md). The report's `stats.oob.status` is `ran` (with `tokens_polled` / `confirmed`), `not_configured`, `no_canaries` (nothing OOB-capable was sent) or `collector_unreachable`.
 
 ## Configuration
 
-Third-party exploitation tools are **not bundled with a fixed absolute path** — paths are resolved through `config.json` at the project root, via `tool_config.py`:
+All settings live in `config.json` at the project root (read by `tool_config.py`). Third-party tools are resolved through it instead of a fixed absolute path:
 
 ```json
 {
@@ -128,9 +175,12 @@ Third-party exploitation tools are **not bundled with a fixed absolute path** �
         "ysoserial": "tools/java/ysoserial-all.jar",
         "phpggc": "tools/phpggc/phpggc",
         "ysonet": "tools/dotnet/ysonet.exe",
-        "gopherus": "tools/gopherus/gopherus.py"
+        "gopherus": "tools/gopherus/gopherus.py",
+        "ruby_gadgets": "tools/ruby"
     },
-    "oob_domain": "",
+    "oob_domain": "oob.<your-domain>",
+    "oob_collector_url": "http://<collector-ip-or-host>",
+    "oob_wait_seconds": 6,
     "replay": {
         "time_delay_threshold_sec": 4,
         "content_similarity_threshold": 0.8,
@@ -156,14 +206,19 @@ Third-party exploitation tools are **not bundled with a fixed absolute path** �
 
   `time_delay_threshold_sec` must stay **below** `request_timeout_sec`, otherwise the request is cut off before it can exceed the threshold and the time-based signal never fires (the tool warns about this). The defaults are the values the tool was evaluated with — changing them changes what is flagged: lower similarity / ratio → more findings and more false positives; a higher delay threshold → slow-but-real sinks may be missed.
 - `oob_wait_seconds` (default `6`) — after replay, the tool waits this long **once per scan** before polling the OOB collector for callbacks, since out-of-band lookups can lag the request that triggered them. `0` polls immediately (may miss slow DNS / async callbacks); a negative or non-numeric value is reported and replaced by `6`.
-- `oob_domain` — set this to your own Burp Collaborator or Interactsh subdomain (or set `ETHICALQUOC_OOB_DOMAIN`) to have URLDNS and blind-SSRF payloads embed a real canary instead of a placeholder. Interaction logs must still be checked manually — this tool does not poll an OOB provider's API for you.
+- OOB keys (see [OOB confirmation](#oob-confirmation) and the [User Guide](docs/USER_GUIDE.md)):
+  - `oob_domain` — domain embedded in canary payloads as `<token>.<oob_domain>` (or `<host:port>/<token>` for a local collector). The extension's OOB field and `run --oob-domain` override it for one scan; `ETHICALQUOC_OOB_DOMAIN` overrides it from the environment. `""` = no canaries.
+  - `oob_collector_url` — where the tool polls for callbacks (`/_hits?token=…`). Built-in default `http://127.0.0.1:9000` (the local collector from `start-oob.bat`); `""` disables OOB confirmation.
+  - `oob_ldap_port` (default `1389`) — port of the collector's LDAP catcher, used in JNDI canaries.
+  - The repository's own `config.json` points at the author's collector. Replace both values with your own collector, or set them to `""` for a detection-only setup.
 
 ## Project structure
 
 ```
-main.py                     CLI entry point (scan / analyze / assess / report)
-tool_config.py               third-party tool path resolution
-config.json                  tool path configuration
+main.py                     CLI entry point: `run` (scan a HAR) and `serve` (bridge for the extension)
+tool_config.py               config.json loading + validation, tool paths, OOB settings
+config.json                  tool paths, OOB collector, replay thresholds
+start-oob.bat                starts the local OOB collector (HTTP :9000, DNS :53, LDAP :1389)
 note.md                      running fix log (before/after code, root cause, how verified)
 setup.ps1                    one-time Windows setup: installs Ubuntu (WSL2) + java/php/ruby/python3
 setup-wsl.sh                 apt-get install + phar.readonly=0, run inside WSL by setup.ps1
@@ -182,7 +237,18 @@ Analyze/
   payloadMutation.py           Stage 7 — payload generation per format
 
 Replay/
-  replay_request.py            Stage 8 — request replay + Confirmed/Suspected evidence
+  replay_request.py            Stage 8 — baseline / mutated / control replay, strong/weak signal
+  oob_confirm.py               Stage 9 — per-vector OOB tokens, polling the collector
+
+Server/
+  serve.py                     local bridge for the extension (127.0.0.1:8099, same pipeline as `run`)
+  oob_collector.py             self-hosted OOB collector (HTTP / DNS / LDAP catchers)
+  setup_vps.sh                 installs the collector as a service on a VPS
+
+Extension/                     Chrome extension (capture -> HAR -> bridge -> results page)
+
+eval/
+  evaluate.py                  precision/recall against labelled HARs (eval/labels.json)
 
 Input/, Output/                schema-validated JSON load/save helpers
 Utility/
@@ -190,14 +256,15 @@ Utility/
                                  truth for postfiltered.py, cleanfilter.py, finderprint.py)
   schemas.py                    TypedDict schemas for every stage's I/O
 
-tools/                          vendored ysoserial-all.jar, phpggc (not project source —
-                                 external exploitation tools, see Configuration above)
+tools/                          vendored ysoserial-all.jar, phpggc, ysonet, GHSL Ruby scripts (not
+                                 project source — external tools, see Configuration above)
 
 docs/
+  USER_GUIDE.md                 step-by-step setup and use (detection-only / with OOB)
   PAYLOAD_MUTATION_REVIEW.md    Stage 7 design review — idea, per-format implementation detail
 
-results/                       pipeline output, organized as results/<DDMMYYYY>/<phase>_<HHMMSS>.json
-                                when -o isn't given; only result1.json is real captured lab data
+results/                       saved reports and HARs; `run` without -o writes
+                                results/<DDMMYYYY>/report_<HHMMSS>.json; only result1.json is real captured lab data
                                 (PortSwigger) — result2.json/comprehensive_scan.json are synthetic
                                 test fixtures, not real traffic
 TestCase/
@@ -209,9 +276,11 @@ TestCase/
 
 ## Known limitations
 
-- Static signature matching (e.g. detecting `monolog`/`laravel` keywords, magic method names) infers exploitability from the *shape* of the payload, not from confirmed knowledge of the target's classpath/dependencies — this is an inherent limitation of black-box analysis, not something the tool can fully resolve. The Confirmed/Suspected split exists specifically to keep this honest.
+- Static signature matching (e.g. detecting `monolog`/`laravel` keywords, magic method names) infers exploitability from the *shape* of the payload, not from confirmed knowledge of the target's classpath/dependencies — this is an inherent limitation of black-box analysis, not something the tool can fully resolve. The evidence levels (`static-only` / `dynamic-weak` / `dynamic-strong`, plus OOB ✓) exist specifically to keep this honest; every finding remains a suspicion for a human to verify.
 - Attacks requiring a prerequisite step (e.g. forging an HMAC-signed cookie, leaking a signing key such as Django's `SECRET_KEY` or Rails' `secret_key_base`) are out of scope — the tool assumes the observed payload is directly mutable.
-- Out-of-band (OOB) confirmation is semi-manual: `assess` will embed a configured canary domain (`oob_domain`) into URLDNS/blind-SSRF payloads, but does not poll an Interactsh/Burp Collaborator API for interactions — checking the interaction log is still a manual step.
+- OOB confirmation needs a collector the **target** can reach. Lab targets that block outbound traffic (e.g. PortSwigger Web Security Academy, which only allows Burp Collaborator) never produce callbacks. Each vector gets one token, so a callback identifies the vector but not which gadget chain fired.
+- The replay oracle uses hand-set thresholds (`replay` in `config.json`). A target that answers every invalid value with the same generic error page is downgraded to `dynamic-weak` by the control probe, even when the payload was deserialized.
+- Detection needs serialized data to appear in the captured traffic. Sinks that only receive serialized data the application never sends itself (e.g. a PHAR upload referenced later via `phar://`), encrypted blobs (e.g. Apache Shiro `rememberMe`) and multipart file uploads (Chrome does not expose their body to the extension) are not covered.
 - `.NET` mutation (`ysonet`) only runs on Windows. `mono` cannot run it on Linux/macOS or inside the Docker image — tested directly: `ObjectDataProvider` fails because it depends on WPF (`PresentationFramework`), which mono never implemented, and `TypeConfuseDelegate`/`ActivitySurrogateSelector` fail with unrelated errors, since mono is an independent reimplementation of .NET Framework rather than a 1:1 port and doesn't replicate every low-level reflection trick these gadgets rely on.
 
 ## Credits
@@ -224,4 +293,4 @@ Payload generation for Java, PHP, and .NET builds on top of:
 
 ## Disclaimer
 
-This tool was built for academic/research purposes as part of a pre-thesis project. It is **not** intended for use against systems you do not own or do not have explicit authorization to test. Use only in controlled lab environments (e.g. PortSwigger Web Security Academy) or authorized penetration testing engagements.
+This tool was built for academic/research purposes as part of a Bachelor thesis project. It is **not** intended for use against systems you do not own or do not have explicit authorization to test. Use only in controlled lab environments (e.g. PortSwigger Web Security Academy) or authorized penetration testing engagements.

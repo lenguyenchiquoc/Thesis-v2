@@ -76,9 +76,10 @@ Mọi định dạng dưới đây đều được fingerprint và ánh xạ san
 | Ruby Marshal | bản Marshal của một `Object` thường có field `@cmd`, sinh bằng `ruby -e` (marker object injection, không chạy code nào; cần Ruby) | gadget chain dạng detection (chạy trên Ruby 3.2.x–3.3.x) sinh bởi các script [ruby-unsafe-deserialization](https://github.com/GitHubSecurityLab/ruby-unsafe-deserialization) giữ nguyên bản trong `tools/ruby/` (xem `tools/ruby/SOURCE.md`; cần Ruby) |
 | Ruby Oj (`mode: :object`) | `{"^o":"Object","@cmd":"whoami"}` — Oj dựng lại một `Object` thường có field `@cmd` (marker object injection, không chạy code nào) | chain detection Gem::Requirement → RemoteFetcher (`s3`) dạng JSON Oj (Ruby ≤ 3.3.3): khiến server gọi ra collector một lần, không chạy lệnh nào |
 | .NET (ViewState / BinaryFormatter / LosFormatter / Json.NET) | ViewState / BinaryFormatter / LosFormatter: gadget ysonet TypeConfuseDelegate, ActivitySurrogateSelector, PSObject, ObjectDataProvider, WindowsIdentity, TextFormattingRunProperties. Json.NET (`$type`): một payload ObjectDataProvider dựng tay | các gadget ysonet trên trừ ActivitySurrogateSelector, chạy `curl` / `nslookup`; gadget ysonet `ObjRef` / `WbemClassObjectUnmarshal` chỉ tra DNS (không tạo tiến trình); với Json.NET thêm payload ObjectDataProvider dựng tay chạy `curl` / `nslookup`. ysonet cần Windows (xem dưới) |
-| Wrapper (`phar://`, `expect://`, `gopher://`, `php://`, `data://`, `glob://`, …) | chọn theo wrapper tìm thấy: `expect://whoami`; `php://input` / `data://` chứa `<?php system('whoami'); ?>`; đọc mã nguồn bằng `php://filter`; `glob:///etc/*`; file PHAR do phpggc `-p phar` tạo; `gopher://` từ Gopherus hoặc payload dự phòng Redis `INFO` tới `127.0.0.1:6379` | request `gopher://` tới collector (canary blind-SSRF) |
 
-Mọi nhánh mutation gọi công cụ ngoài (`ysoserial`, `phpggc`, `ysonet`, `Gopherus`) đều báo lỗi/gợi ý rõ ràng khi công cụ chưa cài, thay vì im lặng trả về rỗng.
+**Future work — PHP stream wrapper** (`phar://`, `expect://`, `gopher://`, `php://`, `data://`, `glob://`, …). Code đã phát hiện, phân loại và sinh payload, nhưng phần này được để ngoài phạm vi luận văn và chưa được đánh giá trên target thật nào. Replay chỉ đặt payload vào tham số ghi được, nên chưa phù hợp với `php://input` (cần body POST thô) hay `phar://` (phải upload file trước).
+
+Mọi nhánh mutation gọi công cụ ngoài (`ysoserial`, `phpggc`, `ysonet`, `ruby`) đều báo lỗi/gợi ý rõ ràng khi công cụ chưa cài, thay vì im lặng trả về rỗng.
 
 ## Nền tảng hỗ trợ
 
@@ -199,12 +200,13 @@ Mọi bước phát hiện và so sánh replay vẫn chạy. Báo cáo ghi OOB l
    "oob_domain": "oob.test",
    "oob_collector_url": "http://127.0.0.1:9000"
    ```
+   Dùng Docker (Cách B) thì đặt `oob_collector_url` là `http://host.docker.internal:9000`, vì trong container `127.0.0.1` là chính container chứ không phải máy bạn. (Linux: thêm `--add-host=host.docker.internal:host-gateway` vào `docker run`.)
 2. Trước khi quét, chạy collector và giữ cửa sổ mở:
    ```powershell
    .\start-oob.bat
    ```
-   Trên macOS/Linux: `python -m Server.oob_collector --http-port 9000 --dns-port 53 --ldap-port 1389`. Port 53 có thể cần quyền administrator; nếu collector không mở được port này, nó vẫn chạy với HTTP và LDAP.
-3. Các container target phải dùng collector này làm DNS resolver (VD `docker run --dns …`; `start-all.bat` của lab đi kèm đã làm sẵn).
+   Trên macOS/Linux: `python3 -m Server.oob_collector --http-port 9000 --dns-port 53 --ldap-port 1389`. Port 53 có thể cần quyền administrator; nếu collector không mở được port này, nó vẫn chạy với HTTP và LDAP.
+3. Các container target phải dùng collector này làm DNS resolver (VD `docker run --dns <IP máy bạn> …`).
 4. Quét như bình thường.
 
 #### Trường hợp 2B — Target nằm trên Internet
@@ -255,7 +257,6 @@ Mọi thiết lập nằm trong `config.json` ở thư mục gốc (đọc bởi
         "ysoserial": "tools/java/ysoserial-all.jar",
         "phpggc": "tools/phpggc/phpggc",
         "ysonet": "tools/dotnet/ysonet.exe",
-        "gopherus": "tools/gopherus/gopherus.py",
         "ruby_gadgets": "tools/ruby"
     },
     "oob_domain": "oob.<your-domain>",
@@ -273,7 +274,7 @@ Mọi thiết lập nằm trong `config.json` ở thư mục gốc (đọc bởi
 - **Mọi giá trị được kiểm tra khi khởi động.** Sai kiểu hoặc ngoài phạm vi thì báo bằng dòng `[!]` và thay bằng giá trị mặc định (quét vẫn tiếp tục); key lạ — VD gõ nhầm `oob_wait_second` — được báo kèm gợi ý "did you mean …?". Key bắt đầu bằng `_` (VD `"_comment"`) là ghi chú tự do, không bị báo. Giá trị "tắt" có chủ ý được giữ: đường dẫn tool là `""` thì tắt tool đó, `"oob_collector_url": ""` thì tắt tự xác nhận OOB; `null` cho đường dẫn tool nghĩa là "dùng mặc định". `oob_ldap_port` phải là port 1–65535.
 - Đường dẫn tương đối được tính từ thư mục gốc dự án, nên công cụ chạy được bất kể ổ đĩa hay vị trí clone.
 - Muốn trỏ tới tool cài ở nơi khác: sửa trực tiếp `config.json` hoặc đặt biến môi trường `ETHICALQUOC_CONFIG` trỏ tới file config khác.
-- `ysoserial-all.jar`, `phpggc` và [ysonet](https://github.com/irsdl/ysonet) (bản fork/thay thế đang được duy trì của `pwntester/ysoserial.net`, vốn gần như ngừng phát triển) đều có sẵn trong `tools/` — clone repo là đủ, không phải tải riêng gì cho mutation Java/PHP/.NET. Gopherus cũng có sẵn (`tools/gopherus/`), nhưng là script Python 2: chỉ được dùng khi tìm thấy trình thông dịch Python 2 (`python2`, `py -2`, `C:\Python27\python.exe`); nếu không, nhánh wrapper sinh payload `gopher://` dự phòng thay thế. Không cách cài đặt nào cài Python 2.
+- `ysoserial-all.jar`, `phpggc` và [ysonet](https://github.com/irsdl/ysonet) (bản fork/thay thế đang được duy trì của `pwntester/ysoserial.net`, vốn gần như ngừng phát triển) đều có sẵn trong `tools/` — clone repo là đủ, không phải tải riêng gì cho mutation Java/PHP/.NET.
 - `ysonet.exe` dùng .NET Framework — chạy ngay trên Windows 10/11, vốn có sẵn .NET Framework 4.8 là thành phần của hệ điều hành (không cần cài .NET riêng). Nó **không** chạy trên Linux/macOS hay trong Docker image (xem [Giới hạn đã biết](#giới-hạn-đã-biết)); trên các nền tảng đó, mutation `.NET` trả về lỗi/gợi ý rõ ràng thay vì payload.
 - `replay` — các ngưỡng của replay oracle (so sánh baseline / mutated / control trong `Replay/replay_request.py`). Sửa ở đây thay vì trong code; thiếu section hoặc key thì dùng mặc định bên dưới, giá trị không hợp lệ (sai kiểu, ngoài phạm vi, key lạ) được báo khi khởi động và thay bằng mặc định:
 
@@ -352,7 +353,8 @@ results/                       báo cáo và HAR đã lưu; `run` không có -o 
 TestCase/
   generate_comprehensive_har.py  sinh lại comprehensive.har (tái lập được, không phải file tĩnh)
   comprehensive.har               fixture benchmark: request tổng hợp giống thật (phần lớn là nhiễu) +
-                                   payload độc hại phủ cả 8 định dạng và các edge case đã biết
+                                   payload độc hại cho 8 nhóm định dạng (PHP, Java, Python pickle,
+                                   Ruby Marshal, Node.js, .NET, YAML, wrapper) và các edge case đã biết
   test_*.py                       unit test (chạy: python -m unittest discover -s TestCase)
 ```
 

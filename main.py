@@ -81,7 +81,8 @@ def _apply_replay_confirmation(exploit_analysis: dict, replay_result: dict, muta
     severity, severity_note = _escalate_severity(
         static_severity,
         [{
-            "body": mutated.get("body_sample") or "",
+            # same window as serve.run_pipeline (2026-12-20): the compare body, not the sample
+            "body": mutated.get("body_compare") or mutated.get("body_sample") or "",
             "payload": mutation.get("payload_raw") or mutation.get("payload") or "",
             "signal": replay_result.get("signal"),
             "indicators": indicators,

@@ -1,10 +1,12 @@
 {
- "_README": "NHÁP nhãn eval v2 (2026-12-09), theo KHUNG ĐÁNH GIÁ đã chốt 2026-11-04 (note.md ~2130): bài toán FLAG/BỎ QUA — vector có mang dữ liệu serialized không. CHỈ gán nhãn VỊ TRÍ + TYPE (khách quan). KHÔNG gán nhãn severity/confidence/evidence(strong/weak)/khai thác được — đó là phán đoán của tool, không có đáp án độc lập. Khóa = đường dẫn HAR tương đối với results/. Mỗi mục 'findings' = 1 chỗ mang dữ liệu serialized, tên trường giống finding của tool (method, url=PATH khớp chính xác, location, name, type ∈ {PHP, Java, Python Pickle, YAML, DotNet, NodeJS, Ruby} theo Analyze/finderprint.py:59-65); thiếu 'url' = mọi request mang slot đó. Đáp án tìm ĐỘC LẬP bằng eval/label_extract.py (chỉ thư viện chuẩn, không import tool, không xem output tool) + kiểm tay. Chỗ không có trong 'findings' = không serialized (tool flag = FP). Giới hạn: dữ liệu serialized đã MÃ HÓA (vd cookie Laravel) không xác định được nếu không có khóa => coi là âm.",
+ "_README": "NHÁP nhãn eval v2 (2026-12-09), theo KHUNG ĐÁNH GIÁ đã chốt 2026-11-04 (note.md ~2130): bài toán FLAG/BỎ QUA — vector có mang dữ liệu serialized không. CHỈ gán nhãn VỊ TRÍ + TYPE (khách quan). KHÔNG gán nhãn severity/confidence/evidence(strong/weak)/khai thác được — đó là phán đoán của tool, không có đáp án độc lập. Khóa = đường dẫn HAR tương đối với results/. Mỗi mục 'findings' = 1 chỗ mang dữ liệu serialized, tên trường giống finding của tool (method, url=PATH khớp chính xác, location, name, type ∈ {PHP, Java, Python Pickle, YAML, DotNet, NodeJS, Ruby} theo Analyze/finderprint.py:59-65); thiếu 'url' = mọi request mang slot đó. Đáp án tìm ĐỘC LẬP bằng eval/label_extract.py (chỉ thư viện chuẩn, không import tool, không xem output tool) + kiểm tay. Chỗ không có trong 'findings' = không serialized (tool flag = FP). Giới hạn: dữ liệu serialized đã MÃ HÓA (vd cookie Laravel) không xác định được nếu không có khóa => coi là âm. Riêng Shiro rememberMe: ghi trong 'excluded' = không tính vào P/R (user 09/12). Header Referer mang URL có tham số serialized: không gán nhãn (tool flag = FP, user 09/12). Mục có \"in_eval\": false = giữ nhãn nhưng evaluate.py bỏ qua; \"excluded\" = vị trí không tính vào P/R/FPR.",
  "_pending": {
   "D1": "header Content-type 'application/x-java-serialized-object' (Java): không phải dữ liệu serialized => KHÔNG gán => tool flag = FP",
-  "D2": "Node '__proto__' @ /api/import-config: JSON thường, KHÔNG phải định dạng serialized theo đặc tả => theo khung 11-04 nên KHÔNG gán (tool flag = FP); đang để 'pending'",
+  "D2": "ĐÃ CHỐT 2026-12-20 (user: 'ok không tính __proto__'): Node '__proto__' @ /api/import-config là JSON thường, không phải định dạng serialized => KHÔNG gán (tool flag = FP). Đã xoá 2 mục (node_8088, node_8089).",
   "D3": "PortSwigger: giữ pair1-7 (= l1,l2,l4,l5,l6,l7,L8) + thêm 8-12/l3.har, 8-12/L9.har",
-  "D4": "thêm HAR web thật (mẫu âm); ghi lại 12 HAR webvul bằng DevTools (bản hiện tại do script record_lab_har.py tạo)"
+  "D4": "thêm HAR web thật (mẫu âm); ghi lại 12 HAR webvul bằng DevTools (bản hiện tại do script record_lab_har.py tạo)",
+  "wss_cookie_header": "ĐÃ CHỐT 2026-12-21 (user: 'ok wss Cookie tính dương'): header Cookie trên request không có cookies[] (DevTools không tách cookie cho wss://, note ~150) mà mang cookie đã gán dương = DƯƠNG, type theo cookie đó.",
+  "referer_rememberMe": "2026-12-21 user: 'quay về quyết định 09/12, gỡ nhãn Referer với rememberMe'. Referer mang URL có tham số serialized = KHÔNG gán (tool flag = FP) (note ~734). Shiro rememberMe = mục 'excluded', không tính P/R (note ~736)."
  },
  "pair1": {
   "lang": "PHP",
@@ -14,6 +16,13 @@
    {
     "location": "cookie",
     "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
     "type": "PHP"
    }
   ]
@@ -27,6 +36,13 @@
     "location": "cookie",
     "name": "session",
     "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
    }
   ]
  },
@@ -38,6 +54,13 @@
    {
     "location": "cookie",
     "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
     "type": "PHP"
    }
   ]
@@ -51,6 +74,13 @@
     "location": "cookie",
     "name": "session",
     "type": "Java"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "Java"
    }
   ]
  },
@@ -62,6 +92,13 @@
    {
     "location": "cookie",
     "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
     "type": "PHP"
    }
   ]
@@ -75,6 +112,13 @@
     "location": "cookie",
     "name": "session",
     "type": "Ruby"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "Ruby"
    }
   ]
  },
@@ -86,6 +130,13 @@
    {
     "location": "cookie",
     "name": "session",
+    "type": "Java"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
     "type": "Java"
    }
   ]
@@ -99,6 +150,13 @@
     "location": "cookie",
     "name": "session",
     "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
    }
   ]
  },
@@ -111,6 +169,13 @@
     "location": "cookie",
     "name": "session",
     "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
    }
   ]
  },
@@ -118,7 +183,9 @@
   "lang": "None",
   "source_kind": "real-site",
   "note": "truyenmoi.app — không có deserialization",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "mỗi nguồn 1 HAR mới nhất (user 21/12) → dùng ../eval/src har test/truyenmoi.har"
  },
  "src2.json": {
   "lang": "None",
@@ -130,7 +197,9 @@
   "lang": "None",
   "source_kind": "real-site",
   "note": "truyenqq.link — không có deserialization",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "mỗi nguồn 1 HAR mới nhất (user 21/12) → dùng ../eval/src har test/truyenqq.com.vn.har"
  },
  "webvul/java_8081_devtools.har": {
   "lang": "Java",
@@ -405,14 +474,6 @@
     "location": "raw_body",
     "name": "payload",
     "type": "YAML"
-   },
-   {
-    "method": "POST",
-    "url": "/api/import-config",
-    "location": "raw_body",
-    "name": "payload",
-    "type": "NodeJS",
-    "pending": "D2"
    }
   ]
  },
@@ -421,16 +482,7 @@
   "source_kind": "webvul",
   "variant": "secure",
   "note": "guard __proto__/constructor/prototype: node-app-secure services.js:53",
-  "findings": [
-   {
-    "method": "POST",
-    "url": "/api/import-config",
-    "location": "raw_body",
-    "name": "payload",
-    "type": "NodeJS",
-    "pending": "D2"
-   }
-  ]
+  "findings": []
  },
  "webvul/dotnet_8090_devtools.har": {
   "lang": ".NET",
@@ -484,5 +536,262 @@
   "source_kind": "webvul",
   "variant": "secure",
   "findings": []
+ },
+ "../eval/src har test/bwapp.json": {
+  "source_kind": "lab-no-deser",
+  "note": "Nhãn theo cách dựng (21/12): chuỗi user gõ Tzo0…MDt9 = base64 PHP O:4:\"User\" (bản đủ = dương; bản bị cắt = âm; đường dẫn URL không tính), header Referer chứa chuỗi = dương; cookie ref_tag (Web_vul_env) = dương. Tìm bằng so khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/htmli_get.php",
+    "location": "url_param",
+    "name": "lastname",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/xss_stored_3.php",
+    "location": "form_body",
+    "name": "secret",
+    "type": "PHP"
+   }
+  ]
+ },
+ "../eval/src har test/dvga.json": {
+  "source_kind": "lab-no-deser",
+  "note": "Nhãn theo cách dựng (21/12): chuỗi user gõ Tzo0…MDt9 = base64 PHP O:4:\"User\" (bản đủ = dương; bản bị cắt = âm; đường dẫn URL không tính), header Referer chứa chuỗi = dương; cookie ref_tag (Web_vul_env) = dương. Tìm bằng so khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   }
+  ]
+ },
+ "../eval/src har test/dvwa.json": {
+  "source_kind": "lab-no-deser",
+  "note": "Nhãn theo cách dựng (21/12): chuỗi user gõ Tzo0…MDt9 = base64 PHP O:4:\"User\" (bản đủ = dương; bản bị cắt = âm; đường dẫn URL không tính), header Referer chứa chuỗi = dương; cookie ref_tag (Web_vul_env) = dương. Tìm bằng so khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/vulnerabilities/csrf/",
+    "location": "url_param",
+    "name": "password_new",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/vulnerabilities/csrf/",
+    "location": "url_param",
+    "name": "password_conf",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/vulnerabilities/sqli/",
+    "location": "url_param",
+    "name": "id",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/vulnerabilities/sqli_blind/",
+    "location": "url_param",
+    "name": "id",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/vulnerabilities/xss_r/",
+    "location": "url_param",
+    "name": "name",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/vulnerabilities/csp/",
+    "location": "form_body",
+    "name": "include",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/vulnerabilities/javascript/",
+    "location": "form_body",
+    "name": "phrase",
+    "type": "PHP"
+   }
+  ]
+ },
+ "../eval/src har test/juicy-shop.har": {
+  "source_kind": "lab-no-deser",
+  "note": "Nhãn theo cách dựng (21/12): chuỗi user gõ Tzo0…MDt9 = base64 PHP O:4:\"User\" (bản đủ = dương; bản bị cắt = âm; đường dẫn URL không tính), header Referer chứa chuỗi = dương; cookie ref_tag (Web_vul_env) = dương. Tìm bằng so khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   },
+   {
+    "method": "GET",
+    "url": "/socket.io/",
+    "location": "header",
+    "name": "Cookie",
+    "reason": "header Cookie chỉ mang rememberMe Shiro: không tính P/R (user 09/12)"
+   }
+  ]
+ },
+ "../eval/src har test/truyenmoi.har": {
+  "source_kind": "real-site",
+  "note": "Nhãn theo cách dựng (21/12): chuỗi user gõ Tzo0…MDt9 = base64 PHP O:4:\"User\" (bản đủ = dương; bản bị cắt = âm; đường dẫn URL không tính), header Referer chứa chuỗi = dương; cookie ref_tag (Web_vul_env) = dương. Tìm bằng so khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": []
+ },
+ "../eval/src har test/truyenqq.com.vn.har": {
+  "source_kind": "real-site",
+  "note": "Nhãn theo cách dựng (21/12): chuỗi user gõ Tzo0…MDt9 = base64 PHP O:4:\"User\" (bản đủ = dương; bản bị cắt = âm; đường dẫn URL không tính), header Referer chứa chuỗi = dương; cookie ref_tag (Web_vul_env) = dương. Tìm bằng so khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": []
+ },
+ "9-12/xvwa.har": {
+  "source_kind": "third-party",
+  "lab": "XVWA",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "method": "GET",
+    "url": "/xvwa/vulnerabilities/php_object_injection/",
+    "location": "url_param",
+    "name": "r",
+    "type": "PHP"
+   }
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 21/12) → dùng 1--12-1/xvwa2.har"
+ },
+ "1--12-1/xvwa1.har": {
+  "source_kind": "third-party",
+  "lab": "XVWA",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "method": "GET",
+    "url": "/xvwa/vulnerabilities/php_object_injection/",
+    "location": "url_param",
+    "name": "r",
+    "type": "PHP"
+   }
+  ],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 21/12) → dùng 1--12-1/xvwa2.har"
+ },
+ "1--12-1/xvwa2.har": {
+  "source_kind": "third-party",
+  "lab": "XVWA",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "method": "GET",
+    "url": "/xvwa/vulnerabilities/php_object_injection/",
+    "location": "url_param",
+    "name": "r",
+    "type": "PHP"
+   }
+  ],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ]
+ },
+ "10-12/webgoats1.har": {
+  "source_kind": "third-party",
+  "lab": "WebGoat",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "method": "POST",
+    "url": "/WebGoat/InsecureDeserialization/task",
+    "location": "form_body",
+    "name": "token",
+    "type": "Java"
+   }
+  ],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 21/12) → dùng 1--12-1/webgoat1.har"
+ },
+ "1--12-1/webgoat1.har": {
+  "source_kind": "third-party",
+  "lab": "WebGoat",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [
+   {
+    "method": "POST",
+    "url": "/WebGoat/InsecureDeserialization/task",
+    "location": "form_body",
+    "name": "token",
+    "type": "Java"
+   }
+  ],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ]
+ },
+ "9-12/vulhub.har": {
+  "source_kind": "third-party",
+  "lab": "Shiro (vulhub CVE-2016-4437)",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 21/12) → dùng 1--12-1/shiro1.har"
+ },
+ "1--12-1/shiro1.har": {
+  "source_kind": "third-party",
+  "lab": "Shiro (vulhub CVE-2016-4437)",
+  "note": "Nhãn theo cách dựng (21/12): XVWA r = chuỗi nút home.php:21; WebGoat token = token mẫu Task.adoc:5; ref_tag dương (20/12); rememberMe excluded (09/12); Referer không gán (09/12). So khớp chuỗi/tên cookie, không dùng tool.",
+  "findings": [],
+  "excluded": [
+   {
+    "location": "cookie",
+    "name": "rememberMe",
+    "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ]
  }
 }

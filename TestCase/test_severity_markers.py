@@ -47,5 +47,50 @@ class TestRuntimeExceptionIsNotRceEvidence(unittest.TestCase):
         self.assertEqual(_escalate_severity("High", _attempt(body))[0], "Critical")
 
 
+class TestEscalationReadsCompareWindow(unittest.TestCase):
+    """2026-12-20: run_pipeline fed _escalate_severity the REPORT copy of the mutated body
+    (body_sample cut to 800 chars, serve.py), while _compare judged the same response on the
+    20000-byte body_compare. A marker past char 800 made the attempt strong but never raised
+    severity. Escalation must read the compare window; the report must still keep 800 chars."""
+
+    def _run(self, mutated_body):
+        from unittest import mock
+        from Server import serve
+        entry = {"vector": {"url": "http://h/", "method": "POST", "location": "raw_body", "name": "p"},
+                 "fingerprint": {"type": "Java"}, "exploit_analysis": {"severity": "Medium"},
+                 "normalized": [], "mutations": [{"type": "java_native", "payload": PAYLOAD_B64}]}
+        replay = {"baseline": {"status": 200, "length": 10, "body_sample": "ok"},
+                  "mutated": {"status": 500, "length": len(mutated_body),
+                              # cut exactly as ReplayRequest._send does (replay_request.py:289-290)
+                              "body_sample": mutated_body[:2000], "body_compare": mutated_body[:20000]},
+                  "signal": "weak", "indicators": []}
+        with mock.patch.object(serve, "HarLoader") as hl, \
+             mock.patch.object(serve, "VectorFiltering"), \
+             mock.patch.object(serve, "cleanfilter") as cf, \
+             mock.patch.object(serve, "_analyze_one", return_value=entry), \
+             mock.patch.object(serve, "get_oob_domain", return_value=None), \
+             mock.patch.object(serve.ReplayRequest, "replay", return_value=replay):
+            hl.return_value.parse_data.return_value = [entry["vector"]]
+            cf.return_value._clean_all.return_value = [entry["vector"]]
+            return serve.run_pipeline({"log": {"entries": []}}, do_replay=True)["findings"][0]
+
+    def test_marker_past_800_chars_raises_severity(self):
+        for pos in (1500, 5000):   # inside the old 2000-byte sample, and past it
+            with self.subTest(pos=pos):
+                f = self._run("x" * pos + "java.io.ObjectInputStream: invalid stream header")
+                self.assertEqual(f["severity"], "High")
+                self.assertIn("deserialization evidence", f["severity_note"])
+
+    def test_report_still_keeps_only_800_chars(self):
+        f = self._run("x" * 5000 + "java.io.ObjectInputStream")
+        mutated = f["attempts"][0]["mutated"]
+        self.assertEqual(len(mutated["body_sample"]), 800)
+        self.assertNotIn("body_compare", mutated)
+
+    def test_marker_past_compare_window_is_not_seen(self):
+        f = self._run("x" * 20000 + "java.io.ObjectInputStream")
+        self.assertEqual(f["severity"], "Medium")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

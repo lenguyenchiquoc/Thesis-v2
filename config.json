@@ -7,7 +7,7 @@
         "ruby_gadgets": "tools/ruby"
     },
     "oob_domain": "oob.ethicquocthesis.id.vn",
-    "oob_collector_url": "http://157.245.194.153",
+    "oob_collector_url": "http://209.97.160.132",
     "oob_wait_seconds": 6,
     "replay": {
         "time_delay_threshold_sec": 4,

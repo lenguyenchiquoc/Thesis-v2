@@ -82,6 +82,9 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
         any_strong = False
         indicators: list[str] = []
         attempts = []
+        # per attempt, the mutated body escalation reads: the 20000-byte compare window _compare
+        # judged (2026-12-20), NOT the 800-char report copy below; never written to the report
+        escalate_bodies: list[str] = []
         if replayer and mutations:
             for mutation in mutations:
                 result = replayer.replay(mutation)
@@ -100,6 +103,7 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                         "reason": result.get("reason"),
                         "signal": "skipped",
                     })
+                    escalate_bodies.append("")
                     continue
                 base = result.get("baseline", {})
                 mut = result.get("mutated", {})
@@ -125,6 +129,7 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
                     "mutated": {"status": mut.get("status"), "length": mut.get("length"),
                                 "body_sample": (mut.get("body_sample") or "")[:800]},
                 })
+                escalate_bodies.append(mut.get("body_compare") or mut.get("body_sample") or "")
                 if strong and not any_strong:
                     any_strong = True
                     indicators = result.get("indicators", [])
@@ -134,11 +139,11 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
         severity, severity_note = _escalate_severity(
             ex.get("severity"),
             [{
-                "body": (a.get("mutated") or {}).get("body_sample") or "",
+                "body": body,
                 "payload": a.get("payload") or "",
                 "signal": a.get("signal"),
                 "indicators": a.get("indicators") or [],
-            } for a in attempts],
+            } for a, body in zip(attempts, escalate_bodies)],
         )
         sent_any = any(not a.get("skipped") or a.get("payload_sent") for a in attempts)
         evidence = "dynamic-strong" if any_strong else ("dynamic-weak" if sent_any else "static-only")

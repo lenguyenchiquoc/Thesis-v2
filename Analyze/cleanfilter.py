@@ -37,9 +37,6 @@ class cleanfilter:
 
         loc = location.lower() if isinstance(location, str) else ""
         hname = name.lower() if isinstance(name, str) else ""
-        # "; " is the Cookie-header pair separator — only split a cookie string. A raw_body
-        # (e.g. node-serialize `function () { return 1; }`) legitimately contains "; ", and
-        # splitting it made replay keep the old tail after the payload (bug D, 2026-11-21).
         is_cookie_string = loc == "cookie" or (loc == "header" and hname in self.COOKIE_HEADER_NAMES)
 
         spans = [(start, end)]

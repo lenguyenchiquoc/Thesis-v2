@@ -87,7 +87,9 @@ class ReplayRequest:
 
         indicators, strong_signal = self._compare(baseline, mutated, comparison_value, control)
         baseline.pop("body_compare", None)
-        mutated.pop("body_compare", None)
+        # mutated keeps body_compare (2026-12-20): severity escalation must read the same
+        # COMPARE_BODY_LIMIT window _compare judged, not the 800-char copy serve writes to the
+        # report. serve.py never copies it into the report (attempts list status/length/body_sample).
 
         return {
             "url": url,

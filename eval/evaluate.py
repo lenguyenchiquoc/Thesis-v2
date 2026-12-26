@@ -21,6 +21,11 @@ positives the fingerprint `type` is compared with the label `type`.
   FN = positive, not flagged     TN = negative, not flagged
   Precision = TP/(TP+FP)  Recall = TP/(TP+FN)  F1 = 2PR/(P+R)  FPR = FP/(FP+TN)
 
+Confidence calibration: every tool-flagged position is grouped by the fingerprint
+`confidence` (High/Medium/Low) of the vector whose type is kept; per level we count how many
+are right (positive AND label type), positive with a wrong type, or FP. Right/wrong comes
+only from the labels; the tool supplies only the confidence being judged.
+
 A naive regex baseline ("any long base64/url-ish token is suspicious") is scored on the
 same positions. Results are printed per HAR, per source_kind, and for the test set
 (PortSwigger, third-party, lab-no-deser, real-site) vs the development set (webvul).
@@ -78,17 +83,19 @@ def analyze_har(har_path):
 
     filtered = VectorFiltering({"vectors": vectors}).filter()
     cleaned = cleanfilter(filtered)._clean_all()
-    flags = {}
+    flags, conf = {}, {}
     for v in cleaned:
         k = pos_key(v.get("method"), v.get("url"), v.get("location"), v.get("name"))
         try:
-            t = Fingerprint(DataNormalizer(v.get("cleaned_value", "")).normalize()).fingerprint_serial().get("type", "Unknown")
+            fp = Fingerprint(DataNormalizer(v.get("cleaned_value", "")).normalize()).fingerprint_serial()
+            t, cf = fp.get("type", "Unknown"), fp.get("confidence") or "n/a"
         except Exception:
-            t = "Unknown"
+            t, cf = "Unknown", "n/a"
         if k not in flags or (flags[k] not in DESER_TYPES and t in DESER_TYPES):
             flags[k] = t
+            conf[k] = cf        # confidence of the vector whose type is kept for this position
     universe |= set(flags)
-    return flags, universe, baseline, len(vectors)
+    return flags, universe, baseline, len(vectors), conf
 
 
 def expand(entries, universe):
@@ -126,9 +133,15 @@ def fmt(x):
     return "n/a" if x is None else f"{x:.3f}"
 
 
+CONF_LEVELS = ("High", "Medium", "Low", "n/a")
+
+
 def new_counts():
     return {"tool": dict(tp=0, fp=0, fn=0, tn=0), "base": dict(tp=0, fp=0, fn=0, tn=0),
-            "positions": 0, "positives": 0, "excluded": 0, "type_ok": 0, "type_tp": 0, "hars": 0}
+            "positions": 0, "positives": 0, "excluded": 0, "type_ok": 0, "type_tp": 0, "hars": 0,
+            # calibration of the fingerprint `confidence` over the tool's flagged positions;
+            # right/wrong comes ONLY from the labels (tp_ok = positive with the label type)
+            "conf": {lv: dict(flagged=0, tp_ok=0, tp_wrong_type=0, fp=0) for lv in CONF_LEVELS}}
 
 
 def add(dst, src):
@@ -137,10 +150,13 @@ def add(dst, src):
             dst[side][m] += src[side][m]
     for m in ("positions", "positives", "excluded", "type_ok", "type_tp", "hars"):
         dst[m] += src[m]
+    for lv in CONF_LEVELS:
+        for m in dst["conf"][lv]:
+            dst["conf"][lv][m] += src["conf"][lv][m]
 
 
 def score_har(lab, har_path):
-    flags, universe, baseline, nvec = analyze_har(har_path)
+    flags, universe, baseline, nvec, conf = analyze_har(har_path)
     pos, miss_pos = expand(lab.get("findings"), universe)
     exc, miss_exc = expand(lab.get("excluded"), universe)
     U = universe - set(exc)
@@ -163,6 +179,17 @@ def score_har(lab, har_path):
                     c["type_ok"] += 1
                 else:
                     detail["type_wrong"].append((k, pos[k].get("type"), flags[k]))
+            for k in flagged:
+                lv = conf.get(k, "n/a")
+                lv = lv if lv in c["conf"] else "n/a"
+                row = c["conf"][lv]
+                row["flagged"] += 1
+                if k not in P:
+                    row["fp"] += 1
+                elif flags[k] == pos[k].get("type"):
+                    row["tp_ok"] += 1
+                else:
+                    row["tp_wrong_type"] += 1
     return c, detail, nvec
 
 
@@ -178,6 +205,13 @@ def print_block(title, c):
     print(f"   BASELINE  TP={b['tp']} FP={b['fp']} FN={b['fn']} TN={b['tn']}  ->  "
           f"P={fmt(bp)}  R={fmt(br)}  F1={fmt(bf1)}  FPR={fmt(bfpr)}")
     print(f"   type correct on tool TPs: {c['type_ok']}/{c['type_tp']}")
+    print("   confidence calibration (tool-flagged positions; right = positive with label type):")
+    for lv in CONF_LEVELS:
+        r = c["conf"][lv]
+        if not r["flagged"]:
+            continue
+        print(f"     {lv:6} flagged={r['flagged']:>5}  right={r['tp_ok']:>5}  wrong_type={r['tp_wrong_type']:>3}"
+              f"  FP={r['fp']:>5}  right/flagged={fmt(ratio(r['tp_ok'], r['flagged']))}")
 
 
 def main():

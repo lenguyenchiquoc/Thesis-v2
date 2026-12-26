@@ -1,0 +1,3429 @@
+{
+  "log": {
+    "version": "1.2",
+    "creator": {
+      "name": "WebInspector",
+      "version": "537.36"
+    },
+    "pages": [
+      {
+        "startedDateTime": "2026-12-22T12:52:55.352Z",
+        "id": "page_1",
+        "title": "http://localhost:8091/dashboard.html",
+        "pageTimings": {
+          "onContentLoad": 29.205999919213355,
+          "onLoad": 59.846999938599765
+        }
+      },
+      {
+        "startedDateTime": "2026-12-22T12:53:03.470Z",
+        "id": "page_2",
+        "title": "http://localhost:8091/profile.html",
+        "pageTimings": {
+          "onContentLoad": 25.335999904200435,
+          "onLoad": 35.785999963991344
+        }
+      },
+      {
+        "startedDateTime": "2026-12-22T12:53:03.989Z",
+        "id": "page_3",
+        "title": "http://localhost:8091/dashboard.html",
+        "pageTimings": {
+          "onContentLoad": 30.76100000180304,
+          "onLoad": 36.462999996729195
+        }
+      },
+      {
+        "startedDateTime": "2026-12-22T12:53:04.465Z",
+        "id": "page_4",
+        "title": "http://localhost:8091/login.html",
+        "pageTimings": {
+          "onContentLoad": 26.726000010967255,
+          "onLoad": 32.31100004632026
+        }
+      }
+    ],
+    "entries": [
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "4",
+                "url": "http://localhost:8091/login.html",
+                "lineNumber": 32,
+                "columnNumber": 28
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:8091/api/login",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Content-Length",
+              "value": "40"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Origin",
+              "value": "http://localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/login.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 841,
+          "bodySize": 40,
+          "postData": {
+            "mimeType": "application/json",
+            "text": "{\"username\":\"wiener\",\"password\":\"peter\"}"
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:54 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Set-Cookie",
+              "value": "session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314; path=/"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": null,
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "content": {
+            "size": 36,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"success\":true,\"username\":\"wiener\"}"
+          },
+          "redirectURL": "",
+          "headersSize": 293,
+          "bodySize": 47,
+          "_transferSize": 340,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:55.258Z",
+        "time": 85.08300001267344,
+        "timings": {
+          "blocked": 1.0020000675916672,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.551,
+          "wait": 82.83800003095716,
+          "receive": 0.691999914124608,
+          "_blocked_queueing": 0.6510000675916672,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85793"
+      },
+      {
+        "_initialPriority": "VeryHigh",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "4",
+                "url": "http://localhost:8091/login.html",
+                "lineNumber": 42,
+                "columnNumber": 37
+              }
+            ]
+          }
+        },
+        "_priority": "VeryHigh",
+        "_resourceType": "document",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/dashboard.html",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/login.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "document"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "navigate"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "Sec-Fetch-User",
+              "value": "?1"
+            },
+            {
+              "name": "Upgrade-Insecure-Requests",
+              "value": "1"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 1086,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept-Ranges",
+              "value": "bytes"
+            },
+            {
+              "name": "Content-Length",
+              "value": "7447"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/html"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:54 GMT"
+            },
+            {
+              "name": "ETag",
+              "value": "\"1dd7d58cbc0e217\""
+            },
+            {
+              "name": "Last-Modified",
+              "value": "Thu, 26 Nov 2026 03:47:02 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 7447,
+            "mimeType": "text/html",
+            "compression": 0,
+            "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Dashboard - Acme Portal .NET</title>\n    <style>\n        body { font-family: Arial, sans-serif; background: #eef1f5; margin: 0; }\n        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }\n        .brand { font-weight: bold; color: #2563eb; }\n        nav a { color: #6b7280; text-decoration: none; font-size: 0.9rem; margin-left: 1rem; }\n        nav a:hover { color: #2563eb; }\n        .content { max-width: 720px; margin: 2rem auto; padding: 0 1rem; display: grid; gap: 1rem; }\n        .card { background: white; padding: 1.5rem 2rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }\n        .stat-row { display: flex; gap: 1rem; margin-top: 1rem; }\n        .stat { flex: 1; background: #f9fafb; padding: 1rem; border-radius: 8px; text-align: center; }\n        .stat .num { font-size: 1.4rem; font-weight: bold; color: #1f2937; }\n        .stat .label { font-size: 0.8rem; color: #6b7280; }\n        h2 { font-size: 1rem; color: #1f2937; margin: 0 0 0.8rem 0; }\n        .notif { padding: 0.5rem 0; border-bottom: 1px solid #f1f3f6; font-size: 0.9rem; color: #374151; }\n        .notif .time { color: #9ca3af; font-size: 0.78rem; }\n        textarea { width: 100%; box-sizing: border-box; height: 60px; border: 1px solid #d1d5db; border-radius: 6px; font-family: monospace; font-size: 0.8rem; }\n        button.save { padding: 0.5rem 1rem; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 0.5rem; }\n        pre { background: #f9fafb; padding: 0.6rem; border-radius: 6px; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; }\n        .muted { color: #9ca3af; font-size: 0.78rem; }\n    </style>\n</head>\n<body>\n    <nav>\n        <div class=\"brand\">ACME PORTAL · .NET</div>\n        <div><a href=\"/profile.html\">Profile</a><a href=\"#\" id=\"logout\">Log out</a></div>\n    </nav>\n    <div class=\"content\">\n        <div class=\"card\">\n            <h1 style=\"margin:0 0 0.3rem 0;\">Welcome back, <span id=\"username\">...</span></h1>\n            <p style=\"margin:0; color:#6b7280;\">Account role: <span id=\"role\">user</span></p>\n            <div class=\"stat-row\">\n                <div class=\"stat\"><div class=\"num\">3</div><div class=\"label\">Open tickets</div></div>\n                <div class=\"stat\"><div class=\"num\">12</div><div class=\"label\">Messages</div></div>\n                <div class=\"stat\"><div class=\"num\">99.9%</div><div class=\"label\">Uptime</div></div>\n            </div>\n        </div>\n        <div class=\"card\">\n            <h2>Recent notifications</h2>\n            <div id=\"notifList\"></div>\n        </div>\n        <div class=\"card\">\n            <h2>Restore preferences from backup</h2>\n            <p class=\"muted\">Restore your latest server-saved backup.</p>\n            <button class=\"save\" id=\"restoreBtn\">Restore</button>\n            <pre id=\"restoreOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Import config (JSON)</h2>\n            <p class=\"muted\">Apply your server-saved display settings export.</p>\n            <button class=\"save\" id=\"cfgBtn\">Import config</button>\n            <pre id=\"cfgOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Restore preferences (JSON export)</h2>\n            <p class=\"muted\">Restore your preferences from the server-saved export.</p>\n            <button class=\"save\" id=\"prefsBtn\">Restore prefs</button>\n            <pre id=\"prefsOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Queue backup (async)</h2>\n            <p class=\"muted\">Queue your server-saved backup for background processing.</p>\n            <button class=\"save\" id=\"asyncBtn\">Queue</button>\n            <pre id=\"asyncOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Restore from legacy backup</h2>\n            <p class=\"muted\">Paste a base64 legacy backup blob and restore it.</p>\n            <textarea id=\"binbox\"></textarea>\n            <button class=\"save\" id=\"binBtn\">Restore (binary)</button>\n            <pre id=\"binOut\" style=\"display:none;\"></pre>\n        </div>\n    </div>\n    <script>\n        async function loadDash() {\n            var res = await fetch('/api/dashboard');\n            if (res.status === 401) { window.location.href = '/login.html'; return; }\n            var d = await res.json();\n            document.getElementById('username').textContent = d.username || 'unknown';\n            document.getElementById('role').textContent = d.admin ? 'administrator' : 'user';\n            var list = document.getElementById('notifList');\n            (d.notifications || []).forEach(function (n) {\n                var el = document.createElement('div');\n                el.className = 'notif';\n                el.innerHTML = n.text + ' <span class=\"time\">' + n.time + '</span>';\n                list.appendChild(el);\n            });\n        }\n        function wireImport(btnId, inputId, outId, url) {\n            document.getElementById(btnId).addEventListener('click', async function () {\n                var res = await fetch(url, { method: 'POST',\n                    headers: { 'Content-Type': 'text/plain' },\n                    body: document.getElementById(inputId).value });\n                var out = document.getElementById(outId);\n                out.style.display = 'block';\n                out.textContent = JSON.stringify(await res.json());\n            });\n        }\n        // Same surface as dotnet-app: the server's JSON backup (/api/export-prefs) is held in memory\n        // and POSTed back on click — never shown, never authored by the user. Here it is plain data\n        // (System.Text.Json, no \"$type\"). Same pattern as node-app's dashboard.\n        var BLOBS = {};\n        async function loadBlob(key, url) {\n            try { BLOBS[key] = await (await fetch(url)).text(); } catch (e) {}\n        }\n        function wireRestore(btnId, blobKey, outId, url) {\n            document.getElementById(btnId).addEventListener('click', async function () {\n                var res = await fetch(url, { method: 'POST',\n                    headers: { 'Content-Type': 'text/plain' },\n                    body: BLOBS[blobKey] || '' });\n                var out = document.getElementById(outId);\n                out.style.display = 'block';\n                out.textContent = JSON.stringify(await res.json());\n            });\n        }\n        wireRestore('restoreBtn', 'prefs', 'restoreOut', '/api/import');\n        wireRestore('cfgBtn', 'prefs', 'cfgOut', '/api/import-config');\n        wireRestore('prefsBtn', 'prefs', 'prefsOut', '/api/restore-prefs');\n        wireRestore('asyncBtn', 'prefs', 'asyncOut', '/api/import-async');\n        loadBlob('prefs', '/api/export-prefs');\n        wireImport('binBtn', 'binbox', 'binOut', '/api/import-bin');\n        fetch('/api/bin-sample').then(function (r) { return r.json(); }).then(function (d) { document.getElementById('binbox').value = d.sample; });\n        document.getElementById('logout').addEventListener('click', async function (e) {\n            e.preventDefault();\n            await fetch('/api/logout', { method: 'POST' });\n            window.location.href = '/login.html';\n        });\n        loadDash();\n    </script>\n</body>\n</html>\n"
+          },
+          "redirectURL": "",
+          "headersSize": 213,
+          "bodySize": 7447,
+          "_transferSize": 7660,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:55.351Z",
+        "time": 11.655000038444996,
+        "timings": {
+          "blocked": 1.5770000562891364,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.244,
+          "wait": 9.165000010333955,
+          "receive": 0.6689999718219042,
+          "_blocked_queueing": 0.9400000562891364,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85793",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "loadBlob",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 107,
+                "columnNumber": 44
+              },
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 123,
+                "columnNumber": 8
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/export-prefs",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 893,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Length",
+              "value": "28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:54 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 28,
+            "mimeType": "text/plain",
+            "compression": 0,
+            "text": "{\"Theme\":\"dark\",\"Lang\":\"en\"}"
+          },
+          "redirectURL": "",
+          "headersSize": 119,
+          "bodySize": 28,
+          "_transferSize": 147,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:55.379Z",
+        "time": 33.19099999498576,
+        "timings": {
+          "blocked": 14.981000007659198,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.3600000000000003,
+          "wait": 14.760999982051551,
+          "receive": 3.089000005275011,
+          "_blocked_queueing": 8.899000007659197,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85793",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 125,
+                "columnNumber": 8
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/bin-sample",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 891,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:54 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 53,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"sample\":\"eyJUaGVtZSI6ImRhcmsiLCJMYW5nIjoiZW4ifQ==\"}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 64,
+          "_transferSize": 212,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:55.379Z",
+        "time": 36.24600008739531,
+        "timings": {
+          "blocked": 15.303000020951032,
+          "dns": 0.030999999999999917,
+          "ssl": -1,
+          "connect": 1.0759999999999998,
+          "send": 0.40100000000000025,
+          "wait": 13.119999944031239,
+          "receive": 6.315000122413039,
+          "_blocked_queueing": 13.946000020951033,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85900",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "loadDash",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 79,
+                "columnNumber": 28
+              },
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 131,
+                "columnNumber": 8
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/dashboard",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 890,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:54 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 253,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"username\":\"wiener\",\"admin\":false,\"notifications\":[{\"text\":\"Welcome to Acme Portal (.NET edition).\",\"time\":\"2 hours ago\"},{\"text\":\"Your preferences backup completed.\",\"time\":\"yesterday\"},{\"text\":\"New sign-in from a known device.\",\"time\":\"3 days ago\"}]}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 264,
+          "_transferSize": 412,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:55.380Z",
+        "time": 45.52399996937811,
+        "timings": {
+          "blocked": 16.42699998641014,
+          "dns": 0.028999999999999915,
+          "ssl": -1,
+          "connect": 0.7999999999999998,
+          "send": 0.5020000000000002,
+          "wait": 26.452999996855855,
+          "receive": 1.3129999861121178,
+          "_blocked_queueing": 13.757999986410141,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 111,
+                "columnNumber": 32
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:8091/api/import",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Content-Length",
+              "value": "28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Origin",
+              "value": "http://localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 965,
+          "bodySize": 28,
+          "postData": {
+            "mimeType": "text/plain",
+            "text": "{\"Theme\":\"dark\",\"Lang\":\"en\"}"
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:57 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 56,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"success\":true,\"restored\":{\"Theme\":\"dark\",\"Lang\":\"en\"}}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 67,
+          "_transferSize": 215,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:58.255Z",
+        "time": 15.700999996624887,
+        "timings": {
+          "blocked": 1.0829999794363976,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.34800000000000003,
+          "wait": 13.828000027626754,
+          "receive": 0.4419999895617366,
+          "_blocked_queueing": 0.6699999794363976,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 111,
+                "columnNumber": 32
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:8091/api/import-config",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Content-Length",
+              "value": "28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Origin",
+              "value": "http://localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 972,
+          "bodySize": 28,
+          "postData": {
+            "mimeType": "text/plain",
+            "text": "{\"Theme\":\"dark\",\"Lang\":\"en\"}"
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:58 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 54,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"success\":true,\"config\":{\"Theme\":\"dark\",\"Lang\":\"en\"}}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 65,
+          "_transferSize": 213,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:52:58.871Z",
+        "time": 7.136999978683889,
+        "timings": {
+          "blocked": 1.3429999249577522,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.27,
+          "wait": 5.043000000029802,
+          "receive": 0.48100005369633436,
+          "_blocked_queueing": 0.7239999249577522,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 111,
+                "columnNumber": 32
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:8091/api/restore-prefs",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Content-Length",
+              "value": "28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Origin",
+              "value": "http://localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 972,
+          "bodySize": 28,
+          "postData": {
+            "mimeType": "text/plain",
+            "text": "{\"Theme\":\"dark\",\"Lang\":\"en\"}"
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:52:59 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 56,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"success\":true,\"restored\":{\"Theme\":\"dark\",\"Lang\":\"en\"}}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 67,
+          "_transferSize": 215,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:00.030Z",
+        "time": 5.5599999614059925,
+        "timings": {
+          "blocked": 1.1789999738633632,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.35600000000000004,
+          "wait": 3.4279999818876385,
+          "receive": 0.5970000056549907,
+          "_blocked_queueing": 0.7609999738633633,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 111,
+                "columnNumber": 32
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:8091/api/import-async",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Content-Length",
+              "value": "28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Origin",
+              "value": "http://localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 971,
+          "bodySize": 28,
+          "postData": {
+            "mimeType": "text/plain",
+            "text": "{\"Theme\":\"dark\",\"Lang\":\"en\"}"
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:00 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 15,
+            "mimeType": "application/json",
+            "compression": -10,
+            "text": "{\"queued\":true}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 25,
+          "_transferSize": 173,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:00.686Z",
+        "time": 6.4119999296963215,
+        "timings": {
+          "blocked": 1.269000023789704,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.297,
+          "wait": 4.391000050187111,
+          "receive": 0.45499985571950674,
+          "_blocked_queueing": 0.8440000237897038,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "86",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 94,
+                "columnNumber": 32
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:8091/api/import-bin",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Content-Length",
+              "value": "40"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Origin",
+              "value": "http://localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 969,
+          "bodySize": 40,
+          "postData": {
+            "mimeType": "text/plain",
+            "text": "eyJUaGVtZSI6ImRhcmsiLCJMYW5nIjoiZW4ifQ=="
+          }
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:01 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 56,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"success\":true,\"restored\":{\"Theme\":\"dark\",\"Lang\":\"en\"}}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 67,
+          "_transferSize": 215,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:01.679Z",
+        "time": 5.0070000579580665,
+        "timings": {
+          "blocked": 1.1000000251233577,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.311,
+          "wait": 3.1469999899715186,
+          "receive": 0.4490000428631902,
+          "_blocked_queueing": 0.6760000251233578,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_1"
+      },
+      {
+        "_initialPriority": "VeryHigh",
+        "_initiator": {
+          "type": "other"
+        },
+        "_priority": "VeryHigh",
+        "_resourceType": "document",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/profile.html",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "document"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "navigate"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "Sec-Fetch-User",
+              "value": "?1"
+            },
+            {
+              "name": "Upgrade-Insecure-Requests",
+              "value": "1"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 1088,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept-Ranges",
+              "value": "bytes"
+            },
+            {
+              "name": "Content-Length",
+              "value": "2266"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/html"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:03 GMT"
+            },
+            {
+              "name": "ETag",
+              "value": "\"1dd6df563d06eda\""
+            },
+            {
+              "name": "Last-Modified",
+              "value": "Fri, 06 Nov 2026 13:47:40 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 2266,
+            "mimeType": "text/html",
+            "compression": 0,
+            "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Profile - Acme Portal .NET</title>\n    <style>\n        body { font-family: Arial, sans-serif; background: #eef1f5; margin: 0; }\n        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }\n        .brand { font-weight: bold; color: #2563eb; }\n        nav a { color: #6b7280; text-decoration: none; font-size: 0.9rem; margin-left: 1rem; }\n        .content { max-width: 560px; margin: 2rem auto; padding: 0 1rem; }\n        .card { background: white; padding: 1.5rem 2rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }\n        .field { padding: 0.6rem 0; border-bottom: 1px solid #f1f3f6; display: flex; justify-content: space-between; }\n        .field .k { color: #6b7280; font-size: 0.9rem; } .field .v { color: #1f2937; font-weight: 500; }\n    </style>\n</head>\n<body>\n    <nav>\n        <div class=\"brand\">ACME PORTAL · .NET</div>\n        <div><a href=\"/dashboard.html\">Dashboard</a></div>\n    </nav>\n    <div class=\"content\">\n        <div class=\"card\">\n            <h1 style=\"font-size:1.2rem; margin:0 0 1rem 0;\">Your profile</h1>\n            <div class=\"field\"><span class=\"k\">Username</span><span class=\"v\" id=\"username\">...</span></div>\n            <div class=\"field\"><span class=\"k\">Email</span><span class=\"v\" id=\"email\">...</span></div>\n            <div class=\"field\"><span class=\"k\">Joined</span><span class=\"v\" id=\"joined\">...</span></div>\n            <div class=\"field\"><span class=\"k\">Role</span><span class=\"v\" id=\"role\">...</span></div>\n        </div>\n    </div>\n    <script>\n        (async function () {\n            var res = await fetch('/api/profile');\n            if (res.status === 401) { window.location.href = '/login.html'; return; }\n            var d = await res.json();\n            document.getElementById('username').textContent = d.username || 'unknown';\n            document.getElementById('email').textContent = d.email || '';\n            document.getElementById('joined').textContent = d.joined || '';\n            document.getElementById('role').textContent = d.admin ? 'administrator' : 'user';\n        })();\n    </script>\n</body>\n</html>\n"
+          },
+          "redirectURL": "",
+          "headersSize": 213,
+          "bodySize": 2266,
+          "_transferSize": 2479,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:03.469Z",
+        "time": 10.937999933958054,
+        "timings": {
+          "blocked": 1.7990000212788582,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.248,
+          "wait": 5.30799998755008,
+          "receive": 3.5829999251291156,
+          "_blocked_queueing": 1.0730000212788582,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_2"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "98",
+                "url": "http://localhost:8091/profile.html",
+                "lineNumber": 32,
+                "columnNumber": 28
+              },
+              {
+                "functionName": "",
+                "scriptId": "98",
+                "url": "http://localhost:8091/profile.html",
+                "lineNumber": 39,
+                "columnNumber": 10
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/profile",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/profile.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 886,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:03 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 91,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"username\":\"wiener\",\"email\":\"wiener@acme-portal.test\",\"joined\":\"2025-01-15\",\"admin\":false}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 102,
+          "_transferSize": 250,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:03.495Z",
+        "time": 34.5119999255985,
+        "timings": {
+          "blocked": 19.202999986000357,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.34500000000000064,
+          "wait": 14.050999972485005,
+          "receive": 0.9129999671131372,
+          "_blocked_queueing": 10.317999986000359,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_2"
+      },
+      {
+        "_initialPriority": "VeryHigh",
+        "_initiator": {
+          "type": "other"
+        },
+        "_priority": "VeryHigh",
+        "_resourceType": "document",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/dashboard.html",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/profile.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "document"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "navigate"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "Sec-Fetch-User",
+              "value": "?1"
+            },
+            {
+              "name": "Upgrade-Insecure-Requests",
+              "value": "1"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 1088,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept-Ranges",
+              "value": "bytes"
+            },
+            {
+              "name": "Content-Length",
+              "value": "7447"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/html"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:03 GMT"
+            },
+            {
+              "name": "ETag",
+              "value": "\"1dd7d58cbc0e217\""
+            },
+            {
+              "name": "Last-Modified",
+              "value": "Thu, 26 Nov 2026 03:47:02 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 7447,
+            "mimeType": "text/html",
+            "compression": 0,
+            "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Dashboard - Acme Portal .NET</title>\n    <style>\n        body { font-family: Arial, sans-serif; background: #eef1f5; margin: 0; }\n        nav { background: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }\n        .brand { font-weight: bold; color: #2563eb; }\n        nav a { color: #6b7280; text-decoration: none; font-size: 0.9rem; margin-left: 1rem; }\n        nav a:hover { color: #2563eb; }\n        .content { max-width: 720px; margin: 2rem auto; padding: 0 1rem; display: grid; gap: 1rem; }\n        .card { background: white; padding: 1.5rem 2rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }\n        .stat-row { display: flex; gap: 1rem; margin-top: 1rem; }\n        .stat { flex: 1; background: #f9fafb; padding: 1rem; border-radius: 8px; text-align: center; }\n        .stat .num { font-size: 1.4rem; font-weight: bold; color: #1f2937; }\n        .stat .label { font-size: 0.8rem; color: #6b7280; }\n        h2 { font-size: 1rem; color: #1f2937; margin: 0 0 0.8rem 0; }\n        .notif { padding: 0.5rem 0; border-bottom: 1px solid #f1f3f6; font-size: 0.9rem; color: #374151; }\n        .notif .time { color: #9ca3af; font-size: 0.78rem; }\n        textarea { width: 100%; box-sizing: border-box; height: 60px; border: 1px solid #d1d5db; border-radius: 6px; font-family: monospace; font-size: 0.8rem; }\n        button.save { padding: 0.5rem 1rem; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 0.5rem; }\n        pre { background: #f9fafb; padding: 0.6rem; border-radius: 6px; font-size: 0.8rem; white-space: pre-wrap; word-break: break-all; }\n        .muted { color: #9ca3af; font-size: 0.78rem; }\n    </style>\n</head>\n<body>\n    <nav>\n        <div class=\"brand\">ACME PORTAL · .NET</div>\n        <div><a href=\"/profile.html\">Profile</a><a href=\"#\" id=\"logout\">Log out</a></div>\n    </nav>\n    <div class=\"content\">\n        <div class=\"card\">\n            <h1 style=\"margin:0 0 0.3rem 0;\">Welcome back, <span id=\"username\">...</span></h1>\n            <p style=\"margin:0; color:#6b7280;\">Account role: <span id=\"role\">user</span></p>\n            <div class=\"stat-row\">\n                <div class=\"stat\"><div class=\"num\">3</div><div class=\"label\">Open tickets</div></div>\n                <div class=\"stat\"><div class=\"num\">12</div><div class=\"label\">Messages</div></div>\n                <div class=\"stat\"><div class=\"num\">99.9%</div><div class=\"label\">Uptime</div></div>\n            </div>\n        </div>\n        <div class=\"card\">\n            <h2>Recent notifications</h2>\n            <div id=\"notifList\"></div>\n        </div>\n        <div class=\"card\">\n            <h2>Restore preferences from backup</h2>\n            <p class=\"muted\">Restore your latest server-saved backup.</p>\n            <button class=\"save\" id=\"restoreBtn\">Restore</button>\n            <pre id=\"restoreOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Import config (JSON)</h2>\n            <p class=\"muted\">Apply your server-saved display settings export.</p>\n            <button class=\"save\" id=\"cfgBtn\">Import config</button>\n            <pre id=\"cfgOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Restore preferences (JSON export)</h2>\n            <p class=\"muted\">Restore your preferences from the server-saved export.</p>\n            <button class=\"save\" id=\"prefsBtn\">Restore prefs</button>\n            <pre id=\"prefsOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Queue backup (async)</h2>\n            <p class=\"muted\">Queue your server-saved backup for background processing.</p>\n            <button class=\"save\" id=\"asyncBtn\">Queue</button>\n            <pre id=\"asyncOut\" style=\"display:none;\"></pre>\n        </div>\n        <div class=\"card\">\n            <h2>Restore from legacy backup</h2>\n            <p class=\"muted\">Paste a base64 legacy backup blob and restore it.</p>\n            <textarea id=\"binbox\"></textarea>\n            <button class=\"save\" id=\"binBtn\">Restore (binary)</button>\n            <pre id=\"binOut\" style=\"display:none;\"></pre>\n        </div>\n    </div>\n    <script>\n        async function loadDash() {\n            var res = await fetch('/api/dashboard');\n            if (res.status === 401) { window.location.href = '/login.html'; return; }\n            var d = await res.json();\n            document.getElementById('username').textContent = d.username || 'unknown';\n            document.getElementById('role').textContent = d.admin ? 'administrator' : 'user';\n            var list = document.getElementById('notifList');\n            (d.notifications || []).forEach(function (n) {\n                var el = document.createElement('div');\n                el.className = 'notif';\n                el.innerHTML = n.text + ' <span class=\"time\">' + n.time + '</span>';\n                list.appendChild(el);\n            });\n        }\n        function wireImport(btnId, inputId, outId, url) {\n            document.getElementById(btnId).addEventListener('click', async function () {\n                var res = await fetch(url, { method: 'POST',\n                    headers: { 'Content-Type': 'text/plain' },\n                    body: document.getElementById(inputId).value });\n                var out = document.getElementById(outId);\n                out.style.display = 'block';\n                out.textContent = JSON.stringify(await res.json());\n            });\n        }\n        // Same surface as dotnet-app: the server's JSON backup (/api/export-prefs) is held in memory\n        // and POSTed back on click — never shown, never authored by the user. Here it is plain data\n        // (System.Text.Json, no \"$type\"). Same pattern as node-app's dashboard.\n        var BLOBS = {};\n        async function loadBlob(key, url) {\n            try { BLOBS[key] = await (await fetch(url)).text(); } catch (e) {}\n        }\n        function wireRestore(btnId, blobKey, outId, url) {\n            document.getElementById(btnId).addEventListener('click', async function () {\n                var res = await fetch(url, { method: 'POST',\n                    headers: { 'Content-Type': 'text/plain' },\n                    body: BLOBS[blobKey] || '' });\n                var out = document.getElementById(outId);\n                out.style.display = 'block';\n                out.textContent = JSON.stringify(await res.json());\n            });\n        }\n        wireRestore('restoreBtn', 'prefs', 'restoreOut', '/api/import');\n        wireRestore('cfgBtn', 'prefs', 'cfgOut', '/api/import-config');\n        wireRestore('prefsBtn', 'prefs', 'prefsOut', '/api/restore-prefs');\n        wireRestore('asyncBtn', 'prefs', 'asyncOut', '/api/import-async');\n        loadBlob('prefs', '/api/export-prefs');\n        wireImport('binBtn', 'binbox', 'binOut', '/api/import-bin');\n        fetch('/api/bin-sample').then(function (r) { return r.json(); }).then(function (d) { document.getElementById('binbox').value = d.sample; });\n        document.getElementById('logout').addEventListener('click', async function (e) {\n            e.preventDefault();\n            await fetch('/api/logout', { method: 'POST' });\n            window.location.href = '/login.html';\n        });\n        loadDash();\n    </script>\n</body>\n</html>\n"
+          },
+          "redirectURL": "",
+          "headersSize": 213,
+          "bodySize": 7447,
+          "_transferSize": 7660,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:03.988Z",
+        "time": 8.648999966681004,
+        "timings": {
+          "blocked": 1.5540000095814466,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.22799999999999998,
+          "wait": 3.5410000098347663,
+          "receive": 3.3259999472647905,
+          "_blocked_queueing": 0.8880000095814466,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_3"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "loadBlob",
+                "scriptId": "108",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 107,
+                "columnNumber": 44
+              },
+              {
+                "functionName": "",
+                "scriptId": "108",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 123,
+                "columnNumber": 8
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/export-prefs",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 893,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Length",
+              "value": "28"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:03 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 28,
+            "mimeType": "text/plain",
+            "compression": 0,
+            "text": "{\"Theme\":\"dark\",\"Lang\":\"en\"}"
+          },
+          "redirectURL": "",
+          "headersSize": 119,
+          "bodySize": 28,
+          "_transferSize": 147,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:04.017Z",
+        "time": 37.63899998739362,
+        "timings": {
+          "blocked": 27.833999946601686,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.34800000000000075,
+          "wait": 4.991000027738512,
+          "receive": 4.466000013053417,
+          "_blocked_queueing": 11.963999946601689,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85905",
+        "pageref": "page_3"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "108",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 125,
+                "columnNumber": 8
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/bin-sample",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 891,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:03 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 53,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"sample\":\"eyJUaGVtZSI6ImRhcmsiLCJMYW5nIjoiZW4ifQ==\"}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 64,
+          "_transferSize": 212,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:04.018Z",
+        "time": 36.65599995292723,
+        "timings": {
+          "blocked": 29.6259999461025,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.6880000000000006,
+          "wait": 2.2910000105723736,
+          "receive": 4.050999996252358,
+          "_blocked_queueing": 21.9779999461025,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "85900",
+        "pageref": "page_3"
+      },
+      {
+        "_initialPriority": "High",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "loadDash",
+                "scriptId": "108",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 79,
+                "columnNumber": 28
+              },
+              {
+                "functionName": "",
+                "scriptId": "108",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 131,
+                "columnNumber": 8
+              }
+            ]
+          }
+        },
+        "_priority": "High",
+        "_resourceType": "fetch",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/api/dashboard",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "*/*"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2; session=eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "empty"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "cors"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "session",
+              "value": "eyJVc2VybmFtZSI6IndpZW5lciIsIkFkbWluIjpmYWxzZX0%3D.161f9957fe2f8994a47c796a7d59b51ecf68dd9796caba590a93d5183715c314",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "1969-12-31T23:59:59.000Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 890,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:03 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "name": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 253,
+            "mimeType": "application/json",
+            "compression": -11,
+            "text": "{\"username\":\"wiener\",\"admin\":false,\"notifications\":[{\"text\":\"Welcome to Acme Portal (.NET edition).\",\"time\":\"2 hours ago\"},{\"text\":\"Your preferences backup completed.\",\"time\":\"yesterday\"},{\"text\":\"New sign-in from a known device.\",\"time\":\"3 days ago\"}]}"
+          },
+          "redirectURL": "",
+          "headersSize": 148,
+          "bodySize": 264,
+          "_transferSize": 412,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:04.019Z",
+        "time": 49.82699994569273,
+        "timings": {
+          "blocked": 32.57799997656048,
+          "dns": 0.0389999999999997,
+          "ssl": -1,
+          "connect": 1.3900000000000006,
+          "send": 0.5359999999999996,
+          "wait": 10.59399999666214,
+          "receive": 4.689999972470105,
+          "_blocked_queueing": 21.981999976560473,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "86078",
+        "pageref": "page_3"
+      },
+      {
+        "_initialPriority": "VeryHigh",
+        "_initiator": {
+          "type": "script",
+          "stack": {
+            "callFrames": [
+              {
+                "functionName": "",
+                "scriptId": "108",
+                "url": "http://localhost:8091/dashboard.html",
+                "lineNumber": 129,
+                "columnNumber": 33
+              }
+            ]
+          }
+        },
+        "_priority": "VeryHigh",
+        "_resourceType": "document",
+        "cache": {},
+        "connection": "8091",
+        "request": {
+          "method": "GET",
+          "url": "http://localhost:8091/login.html",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "gzip, deflate, br, zstd"
+            },
+            {
+              "name": "Accept-Language",
+              "value": "en-US,en;q=0.9,vi;q=0.8"
+            },
+            {
+              "name": "Cache-Control",
+              "value": "no-cache"
+            },
+            {
+              "name": "Connection",
+              "value": "keep-alive"
+            },
+            {
+              "name": "Cookie",
+              "value": "prefs=%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D; ref_tag=O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D; security_level=2"
+            },
+            {
+              "name": "Host",
+              "value": "localhost:8091"
+            },
+            {
+              "name": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "name": "Referer",
+              "value": "http://localhost:8091/dashboard.html"
+            },
+            {
+              "name": "Sec-Fetch-Dest",
+              "value": "document"
+            },
+            {
+              "name": "Sec-Fetch-Mode",
+              "value": "navigate"
+            },
+            {
+              "name": "Sec-Fetch-Site",
+              "value": "same-origin"
+            },
+            {
+              "name": "Sec-Fetch-User",
+              "value": "?1"
+            },
+            {
+              "name": "Upgrade-Insecure-Requests",
+              "value": "1"
+            },
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+            },
+            {
+              "name": "sec-ch-ua",
+              "value": "\"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            },
+            {
+              "name": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "name": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            }
+          ],
+          "queryString": [],
+          "cookies": [
+            {
+              "name": "prefs",
+              "value": "%7B%22theme%22%3A%22light%22%2C%22lang%22%3A%22en%22%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-21T12:29:49.353Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "ref_tag",
+              "value": "O%3A3%3A%22Tag%22%3A1%3A%7Bs%3A4%3A%22name%22%3Bs%3A7%3A%22organic%22%3B%7D",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-01-04T13:53:00.931Z",
+              "httpOnly": false,
+              "secure": false
+            },
+            {
+              "name": "security_level",
+              "value": "2",
+              "path": "/",
+              "domain": "localhost",
+              "expires": "2027-12-21T13:57:00.328Z",
+              "httpOnly": false,
+              "secure": false
+            }
+          ],
+          "headersSize": 961,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "headers": [
+            {
+              "name": "Accept-Ranges",
+              "value": "bytes"
+            },
+            {
+              "name": "Content-Length",
+              "value": "2565"
+            },
+            {
+              "name": "Content-Type",
+              "value": "text/html"
+            },
+            {
+              "name": "Date",
+              "value": "Tue, 22 Dec 2026 12:53:04 GMT"
+            },
+            {
+              "name": "ETag",
+              "value": "\"1dd6df55dda8f05\""
+            },
+            {
+              "name": "Last-Modified",
+              "value": "Fri, 06 Nov 2026 13:47:30 GMT"
+            },
+            {
+              "name": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookies": [],
+          "content": {
+            "size": 2565,
+            "mimeType": "text/html",
+            "compression": 0,
+            "text": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <title>Sign in - Acme Portal .NET</title>\n    <style>\n        body { font-family: Arial, sans-serif; background: #eef1f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }\n        .card { background: white; padding: 2.5rem; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); width: 340px; }\n        .brand { font-weight: bold; font-size: 1.1rem; color: #2563eb; margin-bottom: 0.3rem; }\n        h1 { font-size: 1.3rem; margin: 0 0 1.2rem 0; color: #1f2937; }\n        input { width: 100%; padding: 0.6rem; margin-bottom: 1rem; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 4px; }\n        button { width: 100%; padding: 0.65rem; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; }\n        button:hover { background: #1d4ed8; }\n        .error { background: #fef2f2; color: #b91c1c; padding: 0.6rem; border-radius: 4px; margin-bottom: 1rem; font-size: 0.9rem; }\n        .hint { color: #9ca3af; font-size: 0.8rem; margin-top: 1rem; text-align: center; }\n    </style>\n</head>\n<body>\n    <div class=\"card\">\n        <div class=\"brand\">ACME PORTAL · .NET</div>\n        <h1>Sign in to your account</h1>\n        <div class=\"error\" id=\"error\" style=\"display:none;\"></div>\n        <form id=\"loginForm\">\n            <input type=\"text\" id=\"username\" placeholder=\"Username\" required>\n            <input type=\"password\" id=\"password\" placeholder=\"Password\" required>\n            <button type=\"submit\">Sign in</button>\n        </form>\n        <div class=\"hint\">Test account: wiener / peter</div>\n    </div>\n    <script>\n        document.getElementById('loginForm').addEventListener('submit', async function (e) {\n            e.preventDefault();\n            var res = await fetch('/api/login', {\n                method: 'POST',\n                headers: { 'Content-Type': 'application/json' },\n                body: JSON.stringify({\n                    username: document.getElementById('username').value,\n                    password: document.getElementById('password').value\n                })\n            });\n            var data = await res.json();\n            if (res.ok) {\n                window.location.href = '/dashboard.html';\n            } else {\n                var errEl = document.getElementById('error');\n                errEl.textContent = data.error || 'Login failed';\n                errEl.style.display = 'block';\n            }\n        });\n    </script>\n</body>\n</html>\n"
+          },
+          "redirectURL": "",
+          "headersSize": 213,
+          "bodySize": 2565,
+          "_transferSize": 2778,
+          "_error": null,
+          "_fetchedViaServiceWorker": false
+        },
+        "serverIPAddress": "[::1]",
+        "startedDateTime": "2026-12-22T12:53:04.464Z",
+        "time": 6.65400002617389,
+        "timings": {
+          "blocked": 2.1399999613836407,
+          "dns": -1,
+          "ssl": -1,
+          "connect": -1,
+          "send": 0.5030000000000001,
+          "wait": 2.8770000446885824,
+          "receive": 1.1340000201016665,
+          "_blocked_queueing": 1.1109999613836408,
+          "_workerStart": -1,
+          "_workerReady": -1,
+          "_workerFetchStart": -1,
+          "_workerRespondWithSettled": -1
+        },
+        "_connectionId": "86078",
+        "pageref": "page_4"
+      }
+    ]
+  }
+}

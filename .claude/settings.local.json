@@ -10,6 +10,18 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -I d:/Thesis/.claude/hooks/block_main_py.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

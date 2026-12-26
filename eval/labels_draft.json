@@ -6,7 +6,8 @@
   "D3": "PortSwigger: giữ pair1-7 (= l1,l2,l4,l5,l6,l7,L8) + thêm 8-12/l3.har, 8-12/L9.har",
   "D4": "thêm HAR web thật (mẫu âm); ghi lại 12 HAR webvul bằng DevTools (bản hiện tại do script record_lab_har.py tạo)",
   "wss_cookie_header": "ĐÃ CHỐT 2026-12-21 (user: 'ok wss Cookie tính dương'): header Cookie trên request không có cookies[] (DevTools không tách cookie cho wss://, note ~150) mà mang cookie đã gán dương = DƯƠNG, type theo cookie đó.",
-  "referer_rememberMe": "2026-12-21 user: 'quay về quyết định 09/12, gỡ nhãn Referer với rememberMe'. Referer mang URL có tham số serialized = KHÔNG gán (tool flag = FP) (note ~734). Shiro rememberMe = mục 'excluded', không tính P/R (note ~736)."
+  "referer_rememberMe": "2026-12-21 user: 'quay về quyết định 09/12, gỡ nhãn Referer với rememberMe'. Referer mang URL có tham số serialized = KHÔNG gán (tool flag = FP) (note ~734). Shiro rememberMe = mục 'excluded', không tính P/R (note ~736).",
+  "portswigger_official": "ĐÃ LÀM 22/12 (TODO #1): đối chiếu 10 lab với trang công khai portswigger.net; nhãn = cookie session theo mô tả lab; PHAR chỉ âm. Eval dùng 8-12 l1–L9 + 6-12 PHAR (user: 'ok đổi sang 8-12 l1–L9 cộng PHAR')."
  },
  "pair1": {
   "lang": "PHP",
@@ -25,7 +26,9 @@
     "name": "Cookie",
     "type": "PHP"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "pair2": {
   "lang": "PHP",
@@ -44,7 +47,9 @@
     "name": "Cookie",
     "type": "PHP"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "pair3": {
   "lang": "PHP",
@@ -63,7 +68,9 @@
     "name": "Cookie",
     "type": "PHP"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "pair4": {
   "lang": "Java",
@@ -82,7 +89,9 @@
     "name": "Cookie",
     "type": "Java"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "pair5": {
   "lang": "PHP",
@@ -101,7 +110,9 @@
     "name": "Cookie",
     "type": "PHP"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "pair6": {
   "lang": "Ruby",
@@ -120,7 +131,9 @@
     "name": "Cookie",
     "type": "Ruby"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "pair7": {
   "lang": "Java",
@@ -139,12 +152,15 @@
     "name": "Cookie",
     "type": "Java"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "mỗi lab 1 HAR mới nhất (user 22/12) → dùng HAR 8-12 cùng lab"
  },
  "8-12/l3.har": {
   "lang": "PHP",
   "source_kind": "portswigger",
   "lab": "Using application functionality to exploit insecure deserialization",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-using-application-functionality-to-exploit-insecure-deserialization (đọc 22/12): session cookie = serialized object (trang không nêu ngôn ngữ; giải mã tay ra O:4:\"User\":3 = PHP)",
   "findings": [
    {
     "location": "cookie",
@@ -164,6 +180,7 @@
   "lang": "PHP",
   "source_kind": "portswigger",
   "lab": "Developing a custom gadget chain for PHP deserialization",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-developing-a-custom-gadget-chain-for-php-deserialization (đọc 22/12): session cookie = serialized PHP object",
   "findings": [
    {
     "location": "cookie",
@@ -190,7 +207,7 @@
  "src2.json": {
   "lang": "None",
   "source_kind": "real-site",
-  "note": "fundingchoicesmessages.google.com — không có deserialization",
+  "note": "vnexpress.net (HAR ghi 03/11, 1.342 request, 91 host; sửa ghi chú 23/12, trước ghi nhầm fundingchoicesmessages.google.com) — không có deserialization",
   "findings": []
  },
  "src3.json": {
@@ -251,7 +268,9 @@
     "name": "payload",
     "type": "Java"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/L1.json"
  },
  "webvul/java_8087_devtools.har": {
   "lang": "Java",
@@ -304,7 +323,9 @@
     "name": "payload",
     "type": "Java"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l3.json"
  },
  "webvul/php_8082_devtools.har": {
   "lang": "PHP",
@@ -344,13 +365,17 @@
     "name": "payload",
     "type": "PHP"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l5.json"
  },
  "webvul/php_8092_devtools.har": {
   "lang": "PHP",
   "source_kind": "webvul",
   "variant": "secure",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l7.json"
  },
  "webvul/python_8083_devtools.har": {
   "lang": "Python",
@@ -390,13 +415,17 @@
     "name": "payload",
     "type": "Python Pickle"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l9.json"
  },
  "webvul/python_8084_devtools.har": {
   "lang": "Python",
   "source_kind": "webvul",
   "variant": "secure",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l11.json"
  },
  "webvul/ruby_8085_devtools.har": {
   "lang": "Ruby",
@@ -429,13 +458,17 @@
     "name": "payload",
     "type": "Ruby"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l13.json"
  },
  "webvul/ruby_8086_devtools.har": {
   "lang": "Ruby",
   "source_kind": "webvul",
   "variant": "secure",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l15.json"
  },
  "webvul/node_8088_devtools.har": {
   "lang": "Node",
@@ -475,14 +508,18 @@
     "name": "payload",
     "type": "YAML"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l17.json"
  },
  "webvul/node_8089_devtools.har": {
   "lang": "Node",
   "source_kind": "webvul",
   "variant": "secure",
   "note": "guard __proto__/constructor/prototype: node-app-secure services.js:53",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l19.json"
  },
  "webvul/dotnet_8090_devtools.har": {
   "lang": ".NET",
@@ -529,13 +566,17 @@
     "name": "payload",
     "type": "DotNet"
    }
-  ]
+  ],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l21.json"
  },
  "webvul/dotnet_8091_devtools.har": {
   "lang": ".NET",
   "source_kind": "webvul",
   "variant": "secure",
-  "findings": []
+  "findings": [],
+  "in_eval": false,
+  "in_eval_reason": "HAR mới nhất cùng app: 22-12/l23.json"
  },
  "../eval/src har test/bwapp.json": {
   "source_kind": "lab-no-deser",
@@ -791,6 +832,554 @@
     "location": "cookie",
     "name": "rememberMe",
     "reason": "Shiro rememberMe: hạn chế, không tính P/R (user 09/12)"
+   }
+  ]
+ },
+ "8-12/l1.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Modifying serialized objects",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-modifying-serialized-objects (đọc 22/12): session cookie = serialized PHP object (URL + Base64)",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
+   }
+  ]
+ },
+ "8-12/l2.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Modifying serialized data types",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-modifying-serialized-data-types (đọc 22/12): session cookie = serialized PHP object",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
+   }
+  ]
+ },
+ "8-12/l4.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Arbitrary object injection in PHP",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-arbitrary-object-injection-in-php (đọc 22/12): session cookie = serialized PHP object",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
+   }
+  ]
+ },
+ "8-12/l5.har": {
+  "lang": "Java",
+  "source_kind": "portswigger",
+  "lab": "Exploiting Java deserialization with Apache Commons",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-java-deserialization-with-apache-commons (đọc 22/12): session cookie = serialized Java object",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "Java"
+   }
+  ]
+ },
+ "8-12/l6.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Exploiting PHP deserialization with a pre-built gadget chain",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-php-deserialization-with-a-pre-built-gadget-chain (đọc 22/12): signed cookie: JSON {token: Base64 serialized PHP, sig_hmac_sha1}",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "PHP"
+   }
+  ]
+ },
+ "8-12/l7.har": {
+  "lang": "Ruby",
+  "source_kind": "portswigger",
+  "lab": "Exploiting Ruby deserialization using a documented gadget chain",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-exploiting-ruby-deserialization-using-a-documented-gadget-chain (đọc 22/12): session cookie = marshaled Ruby object",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Ruby"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "Ruby"
+   }
+  ]
+ },
+ "8-12/L8.har": {
+  "lang": "Java",
+  "source_kind": "portswigger",
+  "lab": "Developing a custom gadget chain for Java deserialization",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-developing-a-custom-gadget-chain-for-java-deserialization (đọc 22/12): session cookie = serialized Java object",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   },
+   {
+    "method": "GET",
+    "url": "/academyLabHeader",
+    "location": "header",
+    "name": "Cookie",
+    "type": "Java"
+   }
+  ]
+ },
+ "6-12-portswigger/Using PHAR deserialization to deploy a custom gadget chain.har": {
+  "lang": "PHP",
+  "source_kind": "portswigger",
+  "lab": "Using PHAR deserialization to deploy a custom gadget chain",
+  "label_source": "Mô tả + lời giải công khai https://portswigger.net/web-security/deserialization/exploiting/lab-deserialization-using-phar-deserialization-to-deploy-a-custom-gadget-chain (đọc 22/12): trang lab: 'does not explicitly use deserialization'; tấn công = upload polyglot + avatar=phar://; traffic bình thường (avatar=wiener, session ngẫu nhiên) không có dữ liệu serialized ⇒ chỉ âm",
+  "findings": []
+ },
+ "22-12/L1.json": {
+  "lang": "Java",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/cart",
+    "location": "form_body",
+    "name": "cart",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/integration/receive",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/theme/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/webhook/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/plugin/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   }
+  ]
+ },
+ "22-12/l3.json": {
+  "lang": "Java",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Java"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/cart",
+    "location": "form_body",
+    "name": "cart",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/integration/receive",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/theme/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/webhook/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   },
+   {
+    "method": "POST",
+    "url": "/api/plugin/config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Java"
+   }
+  ]
+ },
+ "22-12/l5.json": {
+  "lang": "PHP",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "PHP"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/cart.php",
+    "location": "form_body",
+    "name": "cart",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import.php",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs.php",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async.php",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "PHP"
+   }
+  ]
+ },
+ "22-12/l7.json": {
+  "lang": "PHP",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   }
+  ]
+ },
+ "22-12/l9.json": {
+  "lang": "Python",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Python Pickle"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Python Pickle"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "YAML"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Python Pickle"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Python Pickle"
+   }
+  ]
+ },
+ "22-12/l11.json": {
+  "lang": "Python",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   }
+  ]
+ },
+ "22-12/l13.json": {
+  "lang": "Ruby",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "Ruby"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Ruby"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "YAML"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "Ruby"
+   }
+  ]
+ },
+ "22-12/l15.json": {
+  "lang": "Ruby",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   }
+  ]
+ },
+ "22-12/l17.json": {
+  "lang": "Node",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "NodeJS"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "NodeJS"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-yaml",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "YAML"
+   }
+  ]
+ },
+ "22-12/l19.json": {
+  "lang": "Node",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   }
+  ]
+ },
+ "22-12/l21.json": {
+  "lang": ".NET",
+  "source_kind": "webvul",
+  "variant": "vuln",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "session",
+    "type": "DotNet"
+   },
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-config",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/restore-prefs",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-async",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   },
+   {
+    "method": "POST",
+    "url": "/api/import-bin",
+    "location": "raw_body",
+    "name": "payload",
+    "type": "DotNet"
+   }
+  ]
+ },
+ "22-12/l23.json": {
+  "lang": ".NET",
+  "source_kind": "webvul",
+  "variant": "secure",
+  "label_source": "mã nguồn Web_vul_env (bảng note 20/12) + quy tắc ref_tag 20/12; cookie giải mã tay 22/12; HAR DevTools 22/12, report extension = file số kế tiếp",
+  "findings": [
+   {
+    "location": "cookie",
+    "name": "ref_tag",
+    "type": "PHP"
    }
   ]
  }

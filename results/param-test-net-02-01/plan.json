@@ -1,0 +1,146 @@
+[
+  {
+    "run": 1,
+    "param": "request_timeout_sec",
+    "value": 27,
+    "original": 10
+  },
+  {
+    "run": 2,
+    "param": "request_timeout_sec",
+    "value": 28,
+    "original": 10
+  },
+  {
+    "run": 3,
+    "param": "length_change_ratio",
+    "value": 0.13,
+    "original": 0.5
+  },
+  {
+    "run": 4,
+    "param": "length_change_ratio",
+    "value": 0.77,
+    "original": 0.5
+  },
+  {
+    "run": 5,
+    "param": "time_delay_threshold_sec",
+    "value": 2.2,
+    "original": 4
+  },
+  {
+    "run": 6,
+    "param": "request_timeout_sec",
+    "value": 28,
+    "original": 10
+  },
+  {
+    "run": 7,
+    "param": "request_timeout_sec",
+    "value": 19,
+    "original": 10
+  },
+  {
+    "run": 8,
+    "param": "request_timeout_sec",
+    "value": 2,
+    "original": 10
+  },
+  {
+    "run": 9,
+    "param": "content_similarity_threshold",
+    "value": 0.7,
+    "original": 0.8
+  },
+  {
+    "run": 10,
+    "param": "time_delay_threshold_sec",
+    "value": 2.7,
+    "original": 4
+  },
+  {
+    "run": 11,
+    "param": "time_delay_threshold_sec",
+    "value": 2.9,
+    "original": 4
+  },
+  {
+    "run": 12,
+    "param": "content_similarity_threshold",
+    "value": 0.68,
+    "original": 0.8
+  },
+  {
+    "run": 13,
+    "param": "length_change_ratio",
+    "value": 1.43,
+    "original": 0.5
+  },
+  {
+    "run": 14,
+    "param": "time_delay_threshold_sec",
+    "value": 6.1,
+    "original": 4
+  },
+  {
+    "run": 15,
+    "param": "content_similarity_threshold",
+    "value": 0.64,
+    "original": 0.8
+  },
+  {
+    "run": 16,
+    "param": "length_change_ratio",
+    "value": 0.33,
+    "original": 0.5
+  },
+  {
+    "run": 17,
+    "param": "content_similarity_threshold",
+    "value": 0.53,
+    "original": 0.8
+  },
+  {
+    "run": 18,
+    "param": "content_similarity_threshold",
+    "value": 0.91,
+    "original": 0.8
+  },
+  {
+    "run": 19,
+    "param": "length_change_ratio",
+    "value": 0.45,
+    "original": 0.5
+  },
+  {
+    "run": 20,
+    "param": "length_change_ratio",
+    "value": 0.33,
+    "original": 0.5
+  },
+  {
+    "run": 21,
+    "param": "time_delay_threshold_sec",
+    "value": 7.4,
+    "original": 4
+  },
+  {
+    "run": 22,
+    "param": "content_similarity_threshold",
+    "value": 0.97,
+    "original": 0.8
+  },
+  {
+    "run": 23,
+    "param": "request_timeout_sec",
+    "value": 3,
+    "original": 10
+  },
+  {
+    "run": 24,
+    "param": "time_delay_threshold_sec",
+    "value": 3.8,
+    "original": 4
+  }
+]

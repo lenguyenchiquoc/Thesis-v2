@@ -11,6 +11,7 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 from Output.save_output import save_output_file_type, default_output_path
 from Analyze.normalize import DataNormalizer
 from Analyze.finderprint import Fingerprint
+from collections import Counter
 import json
 from Analyze.ExploitabilityAnalysis import ExploitAnalyze
 from Analyze.payloadMutation import PayloadMutation
@@ -183,6 +184,28 @@ def main():
     handle_arg(args)
 
 
+def _print_replay_attempt_summary(findings) -> None:
+    """Log only (2027-01-02): how many replay attempts got no response. A run where every
+    request failed (e.g. request_timeout_sec 0.001) otherwise ended with just
+    'dynamic-strong: 0', which reads like a clean target. Nothing printed with --no-replay."""
+    attempts = [a for f in findings for a in (f.get("attempts") or [])]
+    if not attempts:
+        return
+    skipped = [a for a in attempts if a.get("skipped")]
+    if not skipped:
+        print(f"[+] Replay attempts: {len(attempts)} | skipped: 0")
+        return
+    # group by the reason's head: "Request failed: timed out (no response within 10.0s ...)"
+    reasons = Counter(str(a.get("reason") or "no reason").split(" (")[0] for a in skipped)
+    top = "; ".join(f"{n}x {r}" for r, n in reasons.most_common(3))
+    more = f"; +{len(reasons) - 3} other reason(s)" if len(reasons) > 3 else ""
+    print(f"[!] Replay attempts: {len(attempts)} | skipped (no response to compare): "
+          f"{len(skipped)} — {top}{more}")
+    if len(skipped) == len(attempts):
+        print("[!] No replay attempt got a response — check the target is reachable and "
+              "replay.request_timeout_sec is large enough; findings fall back to static-only")
+
+
 def _ring_done_bell():
     """Audible "scan finished" cue (2026-12-10, user: long scans finish silently while they do
     something else). Interactive runs only: when stdout is piped/redirected (batch scripts, CI)
@@ -262,6 +285,7 @@ def handle_arg(args):
             f"OOB: {oob.get('status')}"
             + (f" (confirmed {oob.get('confirmed')})" if oob.get('status') == 'ran' else "")
         )
+        _print_replay_attempt_summary(result.get("findings", []))
         if stats.get("duration_seconds") is not None:
             d = int(stats["duration_seconds"])
             print(f"[+] Started {stats.get('started_at')} | finished {stats.get('finished_at')} | "

@@ -1,0 +1,4 @@
+[09:38:28] run 01 vuln   request_timeout_sec=27 rc=0 523s
+[09:42:39] run 01 secure request_timeout_sec=27 rc=0 251s
+[09:51:12] run 02 vuln   request_timeout_sec=28 rc=0 513s
+[09:55:21] run 02 secure request_timeout_sec=28 rc=0 249s

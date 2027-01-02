@@ -1,0 +1,141 @@
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[!] WARNING: running on a non-Windows platform (Docker/Linux/macOS). .NET deserialization detection (ysonet gadgets: ObjectDataProvider / TypeConfuseDelegate / ActivitySurrogateSelector) cannot execute here — mono does not implement enough of the real .NET Framework CLR for these gadgets to run. An absence of .NET findings in this run means the tool could NOT test that vector class, NOT that the target is safe. For full .NET coverage, run natively on Windows or via WSL2 (see README).
+[+] Passive Scan: Extracted 299 vectors (77 duplicate request(s) collapsed)
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[!] Failed to read config at /mnt/c/Users/lequo/AppData/Local/Temp/claude/dd1e1e1f8fcebd4c/f4b9eed7-ab68-4b73-984b-e2024444ab7a/scratchpad/badcfg/b11_broken_json.json: Illegal trailing comma before end of object: line 17 column 6 (char 549) — using built-in defaults
+    [oob] collector unreachable: http://127.0.0.1:9000 (URLError: <urlopen error [Errno 111] Connection refused>); http://172.27.32.1:9000 (URLError: <urlopen error timed out>); http://10.255.255.254:9000 (URLError: <urlopen error [Errno 111] Connection refused>)
+[+] Vectors scanned: 299 | after filter: 32 | findings: 32 | dynamic-strong: 7 | OOB: collector_unreachable
+[+] Started 2027-01-02T14:55:51+07:00 | finished 2027-01-02T15:00:24+07:00 | duration 4m32s (272.7s)
+[+] All findings are Suspected — tool never auto-confirms; verify each manually.
+[+] Report saved to /mnt/d/Thesis/Thesis/results/badcfg-test-java-02-01/b11_broken_json_vuln.json

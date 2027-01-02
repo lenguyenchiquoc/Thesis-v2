@@ -336,6 +336,58 @@ class TestWarningsUseJsonSpelling(_ConfigFile):
             self.assertNotIn(python_spelling, log)
 
 
+class TestLogOnlyAdditions(_ConfigFile):
+    """2027-01-02, log only: NaN/Infinity printed as typed, a broken config reported once,
+    and the "[+] Replay settings" line. Returned values are unchanged."""
+
+    def write_text(self, text):
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_show_nan_infinity_as_typed(self):
+        self.assertEqual(tool_config._show(float("nan")), "NaN")
+        self.assertEqual(tool_config._show(float("inf")), "Infinity")
+        self.assertEqual(tool_config._show(float("-inf")), "-Infinity")
+        self.assertEqual(tool_config._show(4.0), "4")
+        self.assertEqual(tool_config._show(True), "true")
+
+    def test_nan_warning_uses_json_spelling(self):
+        self.write_text('{"replay": {"content_similarity_threshold": NaN}}')
+        s, log = self.settings()
+        self.assertEqual(s, DEFAULTS)
+        self.assertIn("content_similarity_threshold=NaN:", log)
+        self.assertNotIn("=nan", log)
+
+    def test_broken_json_reported_once_with_consequence(self):
+        self.write_text('{"oob_wait_seconds": 6,}')
+        w, first = _call(tool_config.get_oob_wait_seconds)
+        s, second = self.settings()
+        _, third = _call(tool_config.get_oob_domain)
+        self.assertEqual(w, 6.0)
+        self.assertEqual(s, DEFAULTS)
+        self.assertIn("Failed to read config", first)
+        self.assertIn("ALL settings (tools, OOB, replay)", first)
+        self.assertEqual(second + third, "")
+
+    def test_different_error_same_file_reported_again(self):
+        self.write_text('{"a": 1,}')
+        _, first = _call(tool_config.get_oob_wait_seconds)
+        self.write_text('[1, 2]')
+        _, second = _call(tool_config.get_oob_wait_seconds)
+        self.assertIn("Failed to read config", first)
+        self.assertIn("must be a JSON object", second)
+
+    def test_format_replay_settings(self):
+        line = tool_config.format_replay_settings(
+            {"time_delay_threshold_sec": 4.0, "length_change_ratio": float("inf")})
+        self.assertEqual(line, "time_delay_threshold_sec=4 | length_change_ratio=Infinity")
+
+    def test_config_source(self):
+        self.assertEqual(tool_config.config_source(), self.path)
+        os.environ["ETHICALQUOC_CONFIG"] = self.path + ".missing"
+        self.assertIn("not found — built-in defaults", tool_config.config_source())
+
+
 class TestReplayRequestUsesConfig(_ConfigFile):
     def make(self, replay, **kw):
         self.write({"replay": replay})

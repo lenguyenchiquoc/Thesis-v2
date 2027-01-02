@@ -1,0 +1,140 @@
+[!] WARNING: running on a non-Windows platform (Docker/Linux/macOS). .NET deserialization detection (ysonet gadgets: ObjectDataProvider / TypeConfuseDelegate / ActivitySurrogateSelector) cannot execute here — mono does not implement enough of the real .NET Framework CLR for these gadgets to run. An absence of .NET findings in this run means the tool could NOT test that vector class, NOT that the target is safe. For full .NET coverage, run natively on Windows or via WSL2 (see README).
+[+] Passive Scan: Extracted 299 vectors (77 duplicate request(s) collapsed)
+[+] Replay settings: time_delay_threshold_sec=4 | content_similarity_threshold=0.8 | length_change_ratio=0.5 | request_timeout_sec=10 (config: /mnt/d/Thesis/Thesis/config.json)
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+    [oob] waiting 6s for out-of-band callbacks…
+    [oob] CONFIRMED strong: cookie/session http://localhost:8081/api/dashboard (2 hit(s))
+    [oob] CONFIRMED strong: raw_body/payload http://localhost:8081/api/integration/receive (2 hit(s))
+    [oob] CONFIRMED strong: raw_body/payload http://localhost:8081/api/plugin/config (1 hit(s))
+    [oob] CONFIRMED strong: form_body/cart http://localhost:8081/api/cart (2 hit(s))
+    [oob] CONFIRMED strong: cookie/session http://localhost:8081/api/profile (2 hit(s))
+[+] Vectors scanned: 299 | after filter: 32 | findings: 32 | dynamic-strong: 7 | OOB: ran (confirmed 5)
+[!] Replay attempts: 449 | skipped (no response to compare): 1 — 1x Request failed: timed out
+[+] Started 2027-01-02T15:54:53+07:00 | finished 2027-01-02T16:02:03+07:00 | duration 7m10s (430.1s)
+[+] All findings are Suspected — tool never auto-confirms; verify each manually.
+[+] Report saved to /mnt/d/Thesis/Thesis/results/postfix-log-02-01/java_vuln.json

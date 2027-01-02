@@ -182,6 +182,8 @@ Chạy toàn bộ pipeline trên file HAR xuất từ Chrome DevTools (tab Netwo
 
 `-o` là tuỳ chọn. Không có `-o` thì báo cáo được ghi vào `results/<DDMMYYYY>/report_<HHMMSS>.json`. Khi chạy CLI trong terminal tương tác, cuối lần chạy có một tiếng "done" ngắn.
 
+Cuối lần chạy, terminal in phần tóm tắt: `[+] Replay settings: …` (các ngưỡng đang dùng và file config được đọc), số vector/finding, và `Replay attempts: N | skipped: K` — nếu mọi attempt đều bị bỏ qua (không tới được mục tiêu hoặc timeout quá nhỏ) thì có dòng `[!]` báo điều đó, vì khi đó các finding chỉ còn `static-only`. Nếu CLI bị crash, `.\ethicalquoc.ps1` trả về mã thoát khác 0 của nó.
+
 ### Xác nhận OOB
 
 Một số payload (URLDNS, canary `nslookup`/`curl`, tra cứu JNDI) khiến target gọi ngược ra ngoài (out of band). Công cụ nhúng token riêng của từng vector vào các payload đó và, sau khi replay, hỏi collector (`oob_collector_url`) xem có callback không. Chỉ bắt được callback khi **target gọi tới được collector**, nên collector phải chạy ở đâu tuỳ vào target ở đâu. Chọn một trường hợp và sửa `config.json` **trước khi** chạy `serve` / `run` (`config.json` trong repo đang trỏ tới collector VPS của tác giả).
@@ -272,7 +274,7 @@ Mọi thiết lập nằm trong `config.json` ở thư mục gốc (đọc bởi
 }
 ```
 
-- **Mọi giá trị được kiểm tra khi khởi động.** Sai kiểu hoặc ngoài phạm vi thì báo bằng dòng `[!]` và thay bằng giá trị mặc định (quét vẫn tiếp tục); key lạ — VD gõ nhầm `oob_wait_second` — được báo kèm gợi ý "did you mean …?". Key bắt đầu bằng `_` (VD `"_comment"`) là ghi chú tự do, không bị báo. Giá trị "tắt" có chủ ý được giữ: đường dẫn tool là `""` thì tắt tool đó, `"oob_collector_url": ""` thì tắt tự xác nhận OOB; `null` cho đường dẫn tool nghĩa là "dùng mặc định". `oob_ldap_port` phải là port 1–65535.
+- **Mọi giá trị được kiểm tra khi khởi động.** Sai kiểu hoặc ngoài phạm vi thì báo bằng dòng `[!]` và thay bằng giá trị mặc định (quét vẫn tiếp tục); key lạ — VD gõ nhầm `oob_wait_second` — được báo kèm gợi ý "did you mean …?". Key bắt đầu bằng `_` (VD `"_comment"`) là ghi chú tự do, không bị báo. Giá trị "tắt" có chủ ý được giữ: đường dẫn tool là `""` thì tắt tool đó, `"oob_collector_url": ""` thì tắt tự xác nhận OOB; `null` cho đường dẫn tool nghĩa là "dùng mặc định". `oob_ldap_port` phải là port 1–65535. File không đọc được (VD dư dấu phẩy) được báo một lần và **toàn bộ** thiết lập quay về mặc định — kể cả OOB domain và collector. Các giá trị replay thực sự được dùng được in ra ở đầu mỗi lần quét.
 - Đường dẫn tương đối được tính từ thư mục gốc dự án, nên công cụ chạy được bất kể ổ đĩa hay vị trí clone.
 - Muốn trỏ tới tool cài ở nơi khác: sửa trực tiếp `config.json` hoặc đặt biến môi trường `ETHICALQUOC_CONFIG` trỏ tới file config khác.
 - `ysoserial-all.jar`, `phpggc` và [ysonet](https://github.com/irsdl/ysonet) (bản fork/thay thế đang được duy trì của `pwntester/ysoserial.net`, vốn gần như ngừng phát triển) đều có sẵn trong `tools/` — clone repo là đủ, không phải tải riêng gì cho mutation Java/PHP/.NET.
@@ -304,7 +306,7 @@ start-oob.bat                chạy OOB collector cục bộ (HTTP :9000, DNS :5
 note.md                      nhật ký sửa lỗi liên tục (code trước/sau, nguyên nhân, cách kiểm chứng)
 setup.ps1                    cài đặt Windows một lần: cài Ubuntu (WSL2) + java/php/ruby/python3
 setup-wsl.sh                 apt-get install + phar.readonly=0, setup.ps1 chạy nó trong WSL
-ethicalquoc.ps1              chạy main.py trong Ubuntu WSL, chuyển nguyên mọi tham số
+ethicalquoc.ps1              chạy main.py trong Ubuntu WSL, chuyển nguyên mọi tham số và trả về mã thoát của nó
 Dockerfile, .dockerignore    build Docker đa nền tảng (Cách B) — mọi thứ trừ .NET
 
 Scanner/

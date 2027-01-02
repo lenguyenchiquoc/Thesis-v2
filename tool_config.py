@@ -23,11 +23,22 @@ _config_cache = None
 _KNOWN_TOP_LEVEL_KEYS = ("tools", "oob_domain", "oob_collector_url", "oob_wait_seconds",
                          "oob_ldap_port", "replay")
 _warned_config_paths = set()
+# (path, message) of read/parse errors already printed: _load_raw_config runs many times per
+# scan, so a broken file was reported 8 times in one run (2027-01-02). A different error
+# (e.g. the file was edited and broke elsewhere) is still reported.
+_warned_config_errors = set()
 
 
 def _show(value) -> str:
     """A config value as the user typed it in config.json (JSON spelling: null, true,
     "10"), not Python's repr (None, True, '10'); numbers without a trailing .0."""
+    if isinstance(value, float):
+        # json.load accepts the non-standard NaN / Infinity / -Infinity; print them the way the
+        # user typed them, not as Python's nan / inf (2027-01-02).
+        if value != value:
+            return "NaN"
+        if value in (float("inf"), float("-inf")):
+            return "Infinity" if value > 0 else "-Infinity"
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return f"{value:g}"
     return json.dumps(value, ensure_ascii=False)
@@ -40,18 +51,36 @@ def _unknown_key_msg(where: str, key: str, known) -> str:
     return f"[!] config.json {where}{key}: unknown key — ignored ({hint})"
 
 
+def _config_path() -> str:
+    return os.environ.get("ETHICALQUOC_CONFIG", DEFAULT_CONFIG_PATH)
+
+
+def config_source() -> str:
+    """The config file this process reads, for the "[+] Replay settings" log line."""
+    path = _config_path()
+    return path if os.path.exists(path) else f"{path} (not found — built-in defaults)"
+
+
+def _warn_config_error_once(config_path: str, message: str) -> None:
+    if (config_path, message) not in _warned_config_errors:
+        _warned_config_errors.add((config_path, message))
+        print(message)
+
+
 def _load_raw_config() -> dict:
-    config_path = os.environ.get("ETHICALQUOC_CONFIG", DEFAULT_CONFIG_PATH)
+    config_path = _config_path()
     if not os.path.exists(config_path):
         return {}
     try:
         with open(config_path, "r", encoding="utf-8") as f:
             raw = json.load(f)
     except (json.JSONDecodeError, OSError) as e:
-        print(f"[!] Failed to read config at {config_path}: {e} — using built-in defaults")
+        _warn_config_error_once(config_path, f"[!] Failed to read config at {config_path}: {e} — "
+                                f"using built-in defaults for ALL settings (tools, OOB, replay)")
         return {}
     if not isinstance(raw, dict):
-        print(f"[!] Config at {config_path} must be a JSON object — using built-in defaults")
+        _warn_config_error_once(config_path, f"[!] Config at {config_path} must be a JSON object — "
+                                f"using built-in defaults for ALL settings (tools, OOB, replay)")
         return {}
     # Called many times per scan, so report unknown keys only once per config file.
     if config_path not in _warned_config_paths:
@@ -295,6 +324,11 @@ def get_replay_settings() -> dict:
               f'off by the timeout before it can exceed the delay threshold, so the time-based signal '
               f'can never fire. Raise request_timeout_sec above the threshold.')
     return settings
+
+
+def format_replay_settings(values: dict) -> str:
+    """'time_delay_threshold_sec=4 | ... | request_timeout_sec=10' in config.json spelling."""
+    return " | ".join(f"{key}={_show(value)}" for key, value in values.items())
 
 
 _DEFAULT_OOB_WAIT_SECONDS = 6.0

@@ -1,0 +1,29 @@
+[16:01:52] java_secure rc=0 431s
+[16:02:04] java_vuln rc=0 442s
+[16:02:57] java_vuln_b13_timeout_infinity rc=1 44s
+[16:09:55] java_vuln_b14_similarity_nan rc=0 411s
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+Traceback (most recent call last):
+  File "C:\Users\lequo\AppData\Local\Temp\claude\dd1e1e1f8fcebd4c\f4b9eed7-ab68-4b73-984b-e2024444ab7a\scratchpad\postfix_all.py", line 62, in <module>
+    subprocess.run(['docker', 'run', '-d', '--name', c, '-p', f'127.0.0.1:{hp}:{cp}', image],
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   stdout=subprocess.DEVNULL, check=True)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['docker', 'run', '-d', '--name', 'ethq-test-java-vuln', '-p', '127.0.0.1:8081:8081', 'java-vuln-app']' returned non-zero exit status 1.
+[19:11:37] java_vuln_b15_length_infinity rc=0 397s
+[19:17:21] java_vuln_b11_broken_json rc=0 339s
+[19:23:19] java_vuln_b12_timeout_tiny rc=0 353s
+[19:27:38] php_secure rc=0 251s
+[19:31:04] php_vuln rc=0 457s
+[19:33:30] py_secure rc=0 137s
+[19:33:51] py_vuln rc=0 159s
+[19:37:37] rb_secure rc=0 219s
+[19:38:01] rb_vuln rc=0 243s
+[19:43:04] node_secure rc=0 291s
+[19:43:17] node_vuln rc=0 303s
+[19:48:14] net_secure rc=0 289s
+[19:49:39] net_vuln rc=0 373s
+done

@@ -21,7 +21,7 @@ from Analyze.cleanfilter import cleanfilter
 from Replay.replay_request import ReplayRequest
 from Replay.oob_confirm import oob_attempt_indices, oob_confirm, oob_kind, set_vector_oob
 from main import _analyze_one, _apply_replay_confirmation, _escalate_severity
-from tool_config import set_oob_override, get_oob_domain
+from tool_config import set_oob_override, get_oob_domain, config_source, format_replay_settings
 
 
 DEFAULT_HOST = "127.0.0.1"
@@ -68,6 +68,15 @@ def run_pipeline(har_data: dict, do_replay: bool = True, oob_domain: str | None 
     base_oob = get_oob_domain()
     token_by_idx: dict[int, str] = {}
     replayer = ReplayRequest() if do_replay else None
+    if replayer:
+        # Log only (2027-01-02): the thresholds actually in force, so an odd value that passed
+        # validation (e.g. Infinity) and the config file being read are visible in the terminal.
+        print("[+] Replay settings: " + format_replay_settings({
+            "time_delay_threshold_sec": replayer.TIME_DELAY_THRESHOLD_SEC,
+            "content_similarity_threshold": replayer.CONTENT_DIFF_SIMILARITY_THRESHOLD,
+            "length_change_ratio": replayer.LENGTH_CHANGE_RATIO,
+            "request_timeout_sec": replayer.timeout,
+        }) + f" (config: {config_source()})")
     findings = []
     analyze_view = []   # populated only when stages_out is requested
     for vector in cleaned:

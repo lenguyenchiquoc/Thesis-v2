@@ -1,0 +1,19 @@
+[11:28:53] run 00 secure baseline=original rc=0 320s
+[11:30:17] run 00 vuln   baseline=original rc=0 404s
+[11:35:02] run 01 secure request_timeout_sec=27 rc=0 282s
+[11:36:25] run 01 vuln   request_timeout_sec=27 rc=0 365s
+[11:39:34] run 03 secure length_change_ratio=0.13 rc=0 183s
+[11:40:27] run 03 vuln   length_change_ratio=0.13 rc=0 234s
+[11:43:09] run 05 secure time_delay_threshold_sec=2.2 rc=0 160s
+[11:43:58] run 05 vuln   time_delay_threshold_sec=2.2 rc=0 209s
+[11:46:34] run 08 secure request_timeout_sec=2 rc=0 153s
+[11:47:22] run 08 vuln   request_timeout_sec=2 rc=0 201s
+[11:49:55] run 16 secure length_change_ratio=0.33 rc=0 151s
+[11:50:44] run 16 vuln   length_change_ratio=0.33 rc=0 201s
+[11:53:22] run 17 secure content_similarity_threshold=0.53 rc=0 155s
+[11:54:09] run 17 vuln   content_similarity_threshold=0.53 rc=0 202s
+[11:56:45] run 18 secure content_similarity_threshold=0.91 rc=0 153s
+[11:57:37] run 18 vuln   content_similarity_threshold=0.91 rc=0 206s
+[12:00:13] run 21 secure time_delay_threshold_sec=7.4 rc=0 154s
+[12:01:20] run 21 vuln   time_delay_threshold_sec=7.4 rc=0 221s
+done; config.json untouched

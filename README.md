@@ -182,6 +182,8 @@ Run the whole pipeline on a HAR exported from Chrome DevTools (Network tab → *
 
 `-o` is optional. Without it the report goes to `results/<DDMMYYYY>/report_<HHMMSS>.json`. An interactive CLI run rings a short "done" sound at the end.
 
+At the end of a run the terminal prints a summary: `[+] Replay settings: …` (the thresholds in force and the config file read), the vector/finding counts, and `Replay attempts: N | skipped: K` — if every attempt was skipped (target unreachable or timeout too small) a `[!]` line says so, since the findings then fall back to `static-only`. If the CLI crashes, `.\ethicalquoc.ps1` returns its non-zero exit code.
+
 ### OOB confirmation
 
 Some payloads (URLDNS, `nslookup`/`curl` canaries, JNDI lookups) make the target call back out of band. The tool embeds a per-vector token in those payloads and, after the replay, polls a collector (`oob_collector_url`) for callbacks. A callback can only be caught if the **target can reach the collector**, so where the collector must run depends on where the target is. Pick one case and edit `config.json` **before** starting `serve` / `run` (the repository's own `config.json` points at the author's VPS collector).
@@ -272,7 +274,7 @@ All settings live in `config.json` at the project root (read by `tool_config.py`
 }
 ```
 
-- **Every value is validated at startup.** A wrong type or out-of-range value is reported with a `[!]` line and replaced by its built-in default (the scan keeps running); an unknown key — e.g. a typo like `oob_wait_second` — is reported with a "did you mean …?" hint. Keys starting with `_` (e.g. `"_comment"`) are free-form notes and never reported. Deliberate "off" values are kept: a tool path of `""` disables that tool, and `"oob_collector_url": ""` disables OOB auto-confirmation; `null` for a tool path means "use the default". `oob_ldap_port` must be a port 1–65535.
+- **Every value is validated at startup.** A wrong type or out-of-range value is reported with a `[!]` line and replaced by its built-in default (the scan keeps running); an unknown key — e.g. a typo like `oob_wait_second` — is reported with a "did you mean …?" hint. Keys starting with `_` (e.g. `"_comment"`) are free-form notes and never reported. Deliberate "off" values are kept: a tool path of `""` disables that tool, and `"oob_collector_url": ""` disables OOB auto-confirmation; `null` for a tool path means "use the default". `oob_ldap_port` must be a port 1–65535. A file that cannot be parsed (e.g. a trailing comma) is reported once and **all** settings fall back to their defaults — including the OOB domain and collector. The replay values actually used are printed at the start of every scan.
 - Relative paths are resolved against the project root, so the tool works regardless of the drive letter or clone location.
 - To point at tools installed elsewhere, either edit `config.json` directly or set the `ETHICALQUOC_CONFIG` environment variable to a different config file path.
 - `ysoserial-all.jar`, `phpggc`, and [ysonet](https://github.com/irsdl/ysonet) (actively maintained fork/replacement of the now largely inactive `pwntester/ysoserial.net`) are all vendored under `tools/` — cloning the repo is enough, nothing to download separately for Java/PHP/.NET mutation.
@@ -304,7 +306,7 @@ start-oob.bat                starts the local OOB collector (HTTP :9000, DNS :53
 note.md                      running fix log (before/after code, root cause, how verified)
 setup.ps1                    one-time Windows setup: installs Ubuntu (WSL2) + java/php/ruby/python3
 setup-wsl.sh                 apt-get install + phar.readonly=0, run inside WSL by setup.ps1
-ethicalquoc.ps1              runs main.py inside Ubuntu WSL, forwarding all arguments as-is
+ethicalquoc.ps1              runs main.py inside Ubuntu WSL, forwarding all arguments and its exit code
 Dockerfile, .dockerignore    cross-platform Docker build (Option B) — everything except .NET
 
 Scanner/

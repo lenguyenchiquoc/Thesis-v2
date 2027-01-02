@@ -1,5 +1,6 @@
 import difflib
 import json
+import math
 import os
 from urllib.parse import urlsplit
 
@@ -40,7 +41,10 @@ def _show(value) -> str:
         if value in (float("inf"), float("-inf")):
             return "Infinity" if value > 0 else "-Infinity"
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return f"{value:g}"
+        try:
+            return f"{value:g}"
+        except OverflowError:                 # int too large for a float (e.g. 400 digits)
+            return str(value)
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -288,6 +292,22 @@ _DEFAULT_REPLAY = {
 }
 
 
+# Largest wait every OS accepts: Windows socket timeouts stop at INT_MAX ms (2147483 s —
+# 2147484 raises OverflowError); Linux takes more. Above it (or Infinity) the request /
+# time.sleep raised OverflowError and the whole scan crashed (2027-01-02).
+_MAX_WAIT_SEC = 2147483
+
+
+def _finite_float(value):
+    """float(value), or None for NaN / Infinity / an int too large for a float. json.load
+    accepts the non-standard NaN / Infinity, so they reach the checks as real numbers."""
+    try:
+        value = float(value)
+    except OverflowError:
+        return None
+    return value if math.isfinite(value) else None
+
+
 def get_replay_settings() -> dict:
     """Replay thresholds from config.json's "replay" section, validated key by key: a bad
     value is reported and replaced by its default, never silently used."""
@@ -309,12 +329,20 @@ def get_replay_settings() -> dict:
             print(f'[!] config.json replay.{key}={_show(value)}: must be a number — '
                   f'using default {_show(_DEFAULT_REPLAY[key])}')
             continue
-        typed, value = value, float(value)
+        typed, value = value, _finite_float(value)
+        if value is None:
+            print(f'[!] config.json replay.{key}={_show(typed)}: must be a finite number — '
+                  f'using default {_show(_DEFAULT_REPLAY[key])}')
+            continue
         valid = 0 < value <= 1 if key == "content_similarity_threshold" else value > 0
         if not valid:
             rule = "between 0 (exclusive) and 1" if key == "content_similarity_threshold" else "> 0"
             print(f'[!] config.json replay.{key}={_show(typed)}: must be {rule} — '
                   f'using default {_show(_DEFAULT_REPLAY[key])}')
+            continue
+        if key == "request_timeout_sec" and value > _MAX_WAIT_SEC:
+            print(f'[!] config.json replay.{key}={_show(typed)}: must be <= {_MAX_WAIT_SEC} '
+                  f'(largest timeout every OS accepts) — using default {_show(_DEFAULT_REPLAY[key])}')
             continue
         settings[key] = value
 
@@ -346,8 +374,17 @@ def get_oob_wait_seconds() -> float:
         print(f'[!] config.json oob_wait_seconds={_show(value)}: must be a number — '
               f'using default {_show(_DEFAULT_OOB_WAIT_SECONDS)}')
         return _DEFAULT_OOB_WAIT_SECONDS
-    if value < 0:
+    wait = _finite_float(value)
+    if wait is None:
+        print(f'[!] config.json oob_wait_seconds={_show(value)}: must be a finite number — '
+              f'using default {_show(_DEFAULT_OOB_WAIT_SECONDS)}')
+        return _DEFAULT_OOB_WAIT_SECONDS
+    if wait < 0:
         print(f'[!] config.json oob_wait_seconds={_show(value)}: must be >= 0 — '
               f'using default {_show(_DEFAULT_OOB_WAIT_SECONDS)}')
         return _DEFAULT_OOB_WAIT_SECONDS
-    return float(value)
+    if wait > _MAX_WAIT_SEC:
+        print(f'[!] config.json oob_wait_seconds={_show(value)}: must be <= {_MAX_WAIT_SEC} '
+              f'(largest wait every OS accepts) — using default {_show(_DEFAULT_OOB_WAIT_SECONDS)}')
+        return _DEFAULT_OOB_WAIT_SECONDS
+    return wait

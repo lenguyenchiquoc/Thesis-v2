@@ -1,0 +1,105 @@
+[!] WARNING: running on a non-Windows platform (Docker/Linux/macOS). .NET deserialization detection (ysonet gadgets: ObjectDataProvider / TypeConfuseDelegate / ActivitySurrogateSelector) cannot execute here — mono does not implement enough of the real .NET Framework CLR for these gadgets to run. An absence of .NET findings in this run means the tool could NOT test that vector class, NOT that the target is safe. For full .NET coverage, run natively on Windows or via WSL2 (see README).
+[+] Passive Scan: Extracted 215 vectors (39 duplicate request(s) collapsed)
+[+] Replay settings: time_delay_threshold_sec=4 | content_similarity_threshold=0.8 | length_change_ratio=0.5 | request_timeout_sec=10 (config: /mnt/d/Thesis/Thesis/config.json)
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Monolog/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Laravel/RCE1
+[+] Generated: Symfony/RCE1
+    [oob] waiting 6s for out-of-band callbacks…
+    [oob] CONFIRMED strong: cookie/session http://localhost:8083/api/dashboard (2 hit(s))
+    [oob] CONFIRMED strong: raw_body/payload http://localhost:8083/api/import (2 hit(s))
+    [oob] CONFIRMED strong: raw_body/payload http://localhost:8083/api/import-config (2 hit(s))
+    [oob] CONFIRMED strong: raw_body/payload http://localhost:8083/api/restore-prefs (3 hit(s))
+    [oob] CONFIRMED strong: raw_body/payload http://localhost:8083/api/import-async (2 hit(s))
+    [oob] CONFIRMED strong: cookie/session http://localhost:8083/api/profile (2 hit(s))
+[+] Vectors scanned: 215 | after filter: 22 | findings: 22 | dynamic-strong: 6 | OOB: ran (confirmed 6)
+[+] Replay attempts: 224 | skipped: 0
+[+] Started 2027-01-02T22:23:02+07:00 | finished 2027-01-02T22:25:09+07:00 | duration 2m06s (126.5s)
+[+] All findings are Suspected — tool never auto-confirms; verify each manually.
+[+] Report saved to /mnt/d/Thesis/Thesis/results/postfix-inf-02-01/py_vuln.json

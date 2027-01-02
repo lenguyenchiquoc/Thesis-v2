@@ -388,6 +388,60 @@ class TestLogOnlyAdditions(_ConfigFile):
         self.assertIn("not found — built-in defaults", tool_config.config_source())
 
 
+class TestNonFiniteAndHugeValues(_ConfigFile):
+    """2027-01-02: Infinity / -Infinity / NaN (json.load accepts them) and waits too large for
+    the OS crashed the scan with OverflowError; now reported and replaced by the default."""
+
+    def write_text(self, text):
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_replay_non_finite_rejected(self):
+        for key in DEFAULTS:
+            for bad in ("Infinity", "-Infinity", "NaN", "1" + "0" * 400):
+                self.write_text('{"replay": {"%s": %s}}' % (key, bad))
+                s, log = self.settings()
+                self.assertEqual(s, DEFAULTS, (key, bad))
+                self.assertIn(f"replay.{key}=", log, (key, bad))
+                self.assertIn("must be a finite number", log, (key, bad))
+
+    def test_timeout_above_os_limit_rejected(self):
+        for bad in (2147484, 1e308):
+            self.write({"replay": {"request_timeout_sec": bad}})
+            s, log = self.settings()
+            self.assertEqual(s["request_timeout_sec"], 10.0, bad)
+            self.assertIn("must be <= 2147483", log, bad)
+
+    def test_timeout_at_os_limit_kept(self):
+        self.write({"replay": {"request_timeout_sec": 2147483}})
+        s, log = self.settings()
+        self.assertEqual(s["request_timeout_sec"], 2147483.0)
+        self.assertEqual(log, "")
+
+    def test_large_finite_thresholds_still_allowed(self):
+        # only the two waits have an OS limit; a huge ratio / delay is odd but harmless
+        self.write({"replay": {"length_change_ratio": 1e308, "time_delay_threshold_sec": 5,
+                               "request_timeout_sec": 20}})
+        s, log = self.settings()
+        self.assertEqual(s["length_change_ratio"], 1e308)
+        self.assertEqual(log, "")
+
+    def test_oob_wait_non_finite_and_huge_rejected(self):
+        for bad in ("Infinity", "NaN", "1e308", "2147484"):
+            self.write_text('{"oob_wait_seconds": %s}' % bad)
+            w, log = _call(tool_config.get_oob_wait_seconds)
+            self.assertEqual(w, 6.0, bad)
+            self.assertIn("oob_wait_seconds=", log, bad)
+        self.write({"oob_wait_seconds": 2147483})
+        w, log = _call(tool_config.get_oob_wait_seconds)
+        self.assertEqual((w, log), (2147483.0, ""))
+
+    def test_socket_accepts_the_limit(self):
+        import socket
+        with socket.socket() as sock:
+            sock.settimeout(tool_config._MAX_WAIT_SEC)   # must not raise on any OS
+
+
 class TestReplayRequestUsesConfig(_ConfigFile):
     def make(self, replay, **kw):
         self.write({"replay": replay})

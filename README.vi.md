@@ -279,17 +279,17 @@ Mọi thiết lập nằm trong `config.json` ở thư mục gốc (đọc bởi
 - Muốn trỏ tới tool cài ở nơi khác: sửa trực tiếp `config.json` hoặc đặt biến môi trường `ETHICALQUOC_CONFIG` trỏ tới file config khác.
 - `ysoserial-all.jar`, `phpggc` và [ysonet](https://github.com/irsdl/ysonet) (bản fork/thay thế đang được duy trì của `pwntester/ysoserial.net`, vốn gần như ngừng phát triển) đều có sẵn trong `tools/` — clone repo là đủ, không phải tải riêng gì cho mutation Java/PHP/.NET.
 - `ysonet.exe` dùng .NET Framework — chạy ngay trên Windows 10/11, vốn có sẵn .NET Framework 4.8 là thành phần của hệ điều hành (không cần cài .NET riêng). Nó **không** chạy trên Linux/macOS hay trong Docker image (xem [Giới hạn đã biết](#giới-hạn-đã-biết)); trên các nền tảng đó, mutation `.NET` trả về lỗi/gợi ý rõ ràng thay vì payload.
-- `replay` — các ngưỡng của replay oracle (so sánh baseline / mutated / control trong `Replay/replay_request.py`). Sửa ở đây thay vì trong code; thiếu section hoặc key thì dùng mặc định bên dưới, giá trị không hợp lệ (sai kiểu, ngoài phạm vi, key lạ) được báo khi khởi động và thay bằng mặc định:
+- `replay` — các ngưỡng của replay oracle (so sánh baseline / mutated / control trong `Replay/replay_request.py`). Sửa ở đây thay vì trong code; thiếu section hoặc key thì dùng mặc định bên dưới, giá trị không hợp lệ (sai kiểu, ngoài phạm vi, `Infinity` / `NaN`, key lạ) được báo khi khởi động và thay bằng mặc định:
 
   | Key | Mặc định | Ý nghĩa |
   |---|---|---|
   | `time_delay_threshold_sec` | `4` | Response mutated chậm hơn baseline ít nhất chừng này giây → tín hiệu **strong** theo thời gian |
   | `content_similarity_threshold` | `0.8` | Độ giống nhau của body (0–1) dùng cho "thay đổi nội dung nhỏ, cục bộ" và cho việc hạ mức bằng control probe |
   | `length_change_ratio` | `0.5` | Độ dài đổi hơn tỉ lệ này so với baseline → "độ dài thay đổi đáng kể" |
-  | `request_timeout_sec` | `10` | Timeout HTTP cho mỗi request replay |
+  | `request_timeout_sec` | `10` | Timeout HTTP cho mỗi request replay (tối đa `2147483`, timeout lớn nhất mọi hệ điều hành đều nhận) |
 
   `time_delay_threshold_sec` phải **nhỏ hơn** `request_timeout_sec`, nếu không request bị cắt trước khi vượt ngưỡng và tín hiệu thời gian không bao giờ xuất hiện (công cụ có cảnh báo). Giá trị mặc định là giá trị đã dùng khi đánh giá công cụ — đổi chúng sẽ đổi kết quả: giảm similarity / ratio → nhiều finding hơn và nhiều false positive hơn; tăng ngưỡng trễ → có thể bỏ sót sink thật nhưng chậm.
-- `oob_wait_seconds` (mặc định `6`) — sau replay, công cụ chờ chừng này giây **một lần mỗi lần quét** rồi mới hỏi OOB collector, vì tra cứu out-of-band có thể tới trễ hơn request gây ra nó. `0` hỏi ngay (có thể sót callback DNS chậm / bất đồng bộ); giá trị âm hoặc không phải số được báo và thay bằng `6`.
+- `oob_wait_seconds` (mặc định `6`) — sau replay, công cụ chờ chừng này giây **một lần mỗi lần quét** rồi mới hỏi OOB collector, vì tra cứu out-of-band có thể tới trễ hơn request gây ra nó. `0` hỏi ngay (có thể sót callback DNS chậm / bất đồng bộ); giá trị âm, không phải số, không hữu hạn, hoặc lớn hơn `2147483` được báo và thay bằng `6`.
 - Các key OOB (xem [Xác nhận OOB](#xác-nhận-oob)):
   - `oob_domain` — domain nhúng vào payload canary dạng `<token>.<oob_domain>` (hoặc `<host:port>/<token>` với collector cục bộ). Ô OOB của extension và `run --oob-domain` ghi đè nó cho một lần quét; `ETHICALQUOC_OOB_DOMAIN` ghi đè từ biến môi trường. Nếu để trống (`""`), host:port của `oob_collector_url` được dùng thay thế, nên chỉ khi **cả hai** `oob_domain` và `oob_collector_url` đều là `""` thì mới không sinh canary.
   - `oob_collector_url` — nơi công cụ hỏi callback (`/_hits?token=…`). Mặc định sẵn `http://127.0.0.1:9000` (collector cục bộ của `start-oob.bat`); `ETHICALQUOC_OOB_COLLECTOR` ghi đè từ biến môi trường; `""` tắt xác nhận OOB.

@@ -1,0 +1,17 @@
+[21:56:18] java_secure rc=0 291s
+[21:56:30] java_vuln rc=0 302s
+[22:01:13] java_vuln_b13_timeout_infinity rc=0 276s
+[22:05:56] java_vuln_b16_timeout_huge rc=0 277s
+[22:10:39] java_vuln_b17_oobwait_infinity rc=0 277s
+done
+[22:19:24] php_secure rc=0 198s
+[22:22:53] php_vuln rc=0 407s
+[22:25:04] py_secure rc=0 123s
+[22:25:09] py_vuln rc=0 127s
+[22:28:27] rb_secure rc=0 190s
+[22:29:01] rb_vuln rc=0 225s
+[22:33:30] node_secure rc=0 259s
+[22:33:32] node_vuln rc=0 261s
+[22:38:05] net_secure rc=0 266s
+[22:39:20] net_vuln rc=0 341s
+done

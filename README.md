@@ -279,17 +279,17 @@ All settings live in `config.json` at the project root (read by `tool_config.py`
 - To point at tools installed elsewhere, either edit `config.json` directly or set the `ETHICALQUOC_CONFIG` environment variable to a different config file path.
 - `ysoserial-all.jar`, `phpggc`, and [ysonet](https://github.com/irsdl/ysonet) (actively maintained fork/replacement of the now largely inactive `pwntester/ysoserial.net`) are all vendored under `tools/` — cloning the repo is enough, nothing to download separately for Java/PHP/.NET mutation.
 - `ysonet.exe` targets .NET Framework — it runs out of the box on Windows 10/11, which ship .NET Framework 4.8 pre-installed as an OS component (no separate .NET install needed). It does **not** run on Linux/macOS or inside the Docker image (see [Known limitations](#known-limitations)); on those platforms, `.NET` mutation returns a clear error/hint instead of a payload.
-- `replay` — thresholds of the replay oracle (baseline / mutated / control comparison in `Replay/replay_request.py`). Edit them here instead of in the code; a missing section or key uses the default shown, and an invalid value (wrong type, out of range, unknown key) is reported at startup and replaced by its default:
+- `replay` — thresholds of the replay oracle (baseline / mutated / control comparison in `Replay/replay_request.py`). Edit them here instead of in the code; a missing section or key uses the default shown, and an invalid value (wrong type, out of range, `Infinity` / `NaN`, unknown key) is reported at startup and replaced by its default:
 
   | Key | Default | Meaning |
   |---|---|---|
   | `time_delay_threshold_sec` | `4` | Mutated response at least this many seconds slower than baseline → time-based **strong** signal |
   | `content_similarity_threshold` | `0.8` | Body similarity (0–1) for "small localized content change" and for the control-probe downgrade |
   | `length_change_ratio` | `0.5` | Length change above this fraction of the baseline length → "length changed significantly" |
-  | `request_timeout_sec` | `10` | HTTP timeout per replayed request |
+  | `request_timeout_sec` | `10` | HTTP timeout per replayed request (at most `2147483`, the largest timeout every OS accepts) |
 
   `time_delay_threshold_sec` must stay **below** `request_timeout_sec`, otherwise the request is cut off before it can exceed the threshold and the time-based signal never fires (the tool warns about this). The defaults are the values the tool was evaluated with — changing them changes what is flagged: lower similarity / ratio → more findings and more false positives; a higher delay threshold → slow-but-real sinks may be missed.
-- `oob_wait_seconds` (default `6`) — after replay, the tool waits this long **once per scan** before polling the OOB collector for callbacks, since out-of-band lookups can lag the request that triggered them. `0` polls immediately (may miss slow DNS / async callbacks); a negative or non-numeric value is reported and replaced by `6`.
+- `oob_wait_seconds` (default `6`) — after replay, the tool waits this long **once per scan** before polling the OOB collector for callbacks, since out-of-band lookups can lag the request that triggered them. `0` polls immediately (may miss slow DNS / async callbacks); a negative, non-numeric or non-finite value, or one above `2147483`, is reported and replaced by `6`.
 - OOB keys (see [OOB confirmation](#oob-confirmation)):
   - `oob_domain` — domain embedded in canary payloads as `<token>.<oob_domain>` (or `<host:port>/<token>` for a local collector). The extension's OOB field and `run --oob-domain` override it for one scan; `ETHICALQUOC_OOB_DOMAIN` overrides it from the environment. If it is empty (`""`), the host:port of `oob_collector_url` is used instead, so no canaries are generated only when **both** `oob_domain` and `oob_collector_url` are `""`.
   - `oob_collector_url` — where the tool polls for callbacks (`/_hits?token=…`). Built-in default `http://127.0.0.1:9000` (the local collector from `start-oob.bat`); `ETHICALQUOC_OOB_COLLECTOR` overrides it from the environment; `""` disables OOB confirmation.
